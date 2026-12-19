@@ -134,6 +134,23 @@ const BUILTIN_GAMES = [
       { img: 'ue-1', cap: 'THE COLLECTOR', sub: 'Jetzt in deiner Bibliothek', end: true }
     ]
   },
+  /* Leon (19.12.2026, spaet): die klassische HTML-Version wieder rein, damit man zusammen spielen kann
+     (Mehrspieler bis 4 mit Proximity-Voice), bis die Unreal-Version Mehrspieler hat. Die Id bleibt 'the-collector'. */
+  {
+    id: 'the-collector', name: 'The Collector (Classic)', src: 'The Collector\\App\\The Collector', exe: 'TheCollector.exe',
+    genre: 'Horror-Comedy', tags: ['Horror', 'Comedy', 'Weihnachten', 'Koop'], color: '#e23b3b', coverStyle: 'creepy',
+    tagline: 'Die Originalversion. Mit Mehrspieler.',
+    desc: 'Die klassische Originalversion von The Collector. Du bist ein kleiner Wichtel, und der Sammler hat deinen Freund Pip geschnappt. Schleich dich durch das Miller-Haus, das alte Museum und das Spielzeug-Hotel – vorbei an blinden Lauschern, die jedes Geräusch hören. Sogar deine echte Stimme übers Mikrofon. Mit Mehrspieler für bis zu 4 Wichtel (Raum-Code) und Proximity-Voice-Chat.',
+    folder: 'collector', trailer: 'trailer.webm', loop: 'loop.webm', poster: 'poster',
+    scenes: [
+      { img: 'title-1', video: 'title.webm', cap: 'THE COLLECTOR', sub: 'Eine Weihnachtsgeschichte. Irgendwie.' },
+      { img: 'intro-1', video: 'intro-1.webm', cap: 'Die perfekte Weihnachtsfeier.', sub: '' },
+      { img: 'intro-2', video: 'intro-2.webm', cap: 'Bis ER kam.', sub: '' },
+      { img: 'house-1', video: 'house.webm', cap: 'Er hat Pip geholt.', sub: 'Hol ihn zurück. Zusammen mit deinen Freunden.' },
+      { img: 'monster', video: 'monster.webm', cap: 'Sie sehen dich nicht.', sub: 'Aber sie hören alles. Sogar deine Stimme.', bright: true },
+      { img: 'intro-3', cap: 'THE COLLECTOR', sub: 'Jetzt in deiner Bibliothek', end: true, bright: true }
+    ]
+  },
   {
     id: 'night-circuit-ue', name: 'Night Circuit (Unreal)', src: 'Unreal Projects\\NightCircuit\\Build\\Windows', exe: 'NightCircuit.exe',
     genre: 'Rennspiel', tags: ['Rennen', 'Neon', 'Nacht', 'Unreal Engine 5'], color: '#22d3ee', coverStyle: 'neon',
@@ -182,6 +199,6 @@ const BUILTIN_GAMES = [
     ]
   }
 ];
-/* Leon (19.12.2026): die alten HTML-Versionen "The Collector" und "Night Circuit" sind raus, es gibt nur noch die Unreal-Spiele.
-   Ihre Eintraege werden beim Laden auch aus jeder Bibliothek entfernt (app.js normAccount). Trailer/Bilder: Titan Launcher\_archiv */
-const REMOVED_GAMES = ['the-collector', 'night-circuit'];
+/* Leon (19.12.2026): die alte HTML-Version "Night Circuit" ist raus (Eintraege werden beim Laden auch aus jeder Bibliothek
+   entfernt, app.js normAccount; Trailer/Bilder: Titan Launcher\_archiv). "The Collector" ist als "The Collector (Classic)" wieder drin. */
+const REMOVED_GAMES = ['night-circuit'];
