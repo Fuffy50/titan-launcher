@@ -1,0 +1,217 @@
+/* Titan Launcher – feste Daten: Farbthemen, Stile, Schriften, Icons, eingebaute Spiele. */
+'use strict';
+
+/* Online-Updates: Adresse der Update-Liste auf der Website (GitHub Pages). Leer = keine Online-Updates.
+   Die Liste nennt die neueste Launcher-Version (mit allen Dateien + SHA-256) und pro Spiel eine ZIP. */
+const UPDATE_URL = 'https://fuffy50.github.io/titan-launcher/updates.json';
+
+/* Logo (Desktop-Icon und Seitenleiste). Wird beim Bauen nicht veraendert – zum Tauschen hier die SVG ersetzen. */
+const LOGO_SVG = '<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M22 26H78L72 38H57V78L50 84L43 78V38H28Z" fill="currentColor"/><path d="M50 38H57V78L50 84Z" fill="currentColor" opacity=".62"/></svg>';
+
+/* Farbthemen: bg = Hintergrund, acc = Hauptfarbe, acc2 = zweite Farbe, light = helles Design.
+   Alles andere (Leisten, Karten, Linien, Text) rechnet das CSS daraus aus. */
+const THEMES = [
+  { id: 'frost',     name: 'Eisblau Frost',        bg: '#0b131c', acc: '#a5f3fc', acc2: '#5fb4d6' },
+  { id: 'neonpink',  name: 'Lila + Neon-Pink',     bg: '#100819', acc: '#ff3ea5', acc2: '#8b5cf6' },
+  { id: 'blutrot',   name: 'Schwarz + Blutrot',    bg: '#0a0909', acc: '#e11d2e', acc2: '#7f1d1d' },
+  { id: 'cyan',      name: 'Dunkelblau + Cyan',    bg: '#06101d', acc: '#22d3ee', acc2: '#3b82f6' },
+  { id: 'toxic',     name: 'Schwarz + Giftgrün',   bg: '#080b08', acc: '#84ff3a', acc2: '#16a34a' },
+  { id: 'sunset',    name: 'Sunset Orange + Pink', bg: '#150a09', acc: '#ff7a2f', acc2: '#ff3e7a' },
+  { id: 'gold',      name: 'Schwarz + Gold',       bg: '#0b0a07', acc: '#f5c542', acc2: '#b08a2a' },
+  { id: 'aurora',    name: 'Aurora Türkis + Lila', bg: '#091113', acc: '#2dd4bf', acc2: '#a78bfa' },
+  { id: 'weihnacht', name: 'Weihnachten',          bg: '#0b120f', acc: '#ef4444', acc2: '#22c55e' },
+  { id: 'sakura',    name: 'Kirschblüte',          bg: '#140d12', acc: '#ffb7d5', acc2: '#f472b6' },
+  { id: 'lava',      name: 'Lava',                 bg: '#120807', acc: '#ff5722', acc2: '#ffb300' },
+  { id: 'tiefsee',   name: 'Tiefsee',              bg: '#04141a', acc: '#38bdf8', acc2: '#14b8a6' },
+  { id: 'nacht',     name: 'Mitternacht',          bg: '#0a0b1a', acc: '#818cf8', acc2: '#c084fc' },
+  { id: 'matrix',    name: 'Matrix',               bg: '#020703', acc: '#00ff66', acc2: '#00a843' },
+  { id: 'vapor',     name: 'Vaporwave',            bg: '#140a24', acc: '#ff71ce', acc2: '#01cdfe' },
+  { id: 'candy',     name: 'Candy',                bg: '#160f1c', acc: '#ffd166', acc2: '#ef476f' },
+  { id: 'graphit',   name: 'Graphit',              bg: '#0f0f10', acc: '#e7e7e7', acc2: '#8b9099' },
+  { id: 'hell',      name: 'Hell',                 bg: '#eef2f6', acc: '#0e7490', acc2: '#38bdf8', light: true },
+  { id: 'papier',    name: 'Hell Pfirsich',        bg: '#f6efe9', acc: '#e4572e', acc2: '#f3a712', light: true },
+  { id: 'eigen',     name: 'Eigene Farben',        bg: '#0b131c', acc: '#a5f3fc', acc2: '#5fb4d6', custom: true }
+];
+
+const TILE_STYLES = [
+  { id: 'clean', name: 'Clean',         sub: 'Schlicht, große Cover, 3D-Kippen' },
+  { id: 'glass', name: 'Glas',          sub: 'Halb durchsichtig, verschwommen' },
+  { id: 'neon',  name: 'Neon-Rahmen',   sub: 'Leuchtende Kante beim Hovern' },
+  { id: 'cyber', name: 'Cyber-Ecken',   sub: 'Abgeschnittene Ecken, kantig' },
+  { id: 'retro', name: 'Retro-Pixel',   sub: 'Pixel-Rahmen wie früher' }
+];
+
+const FONTS = [
+  { id: 'modern', name: 'Modern',  css: '"Segoe UI Variable Display","Segoe UI Variable Text","Segoe UI",system-ui,sans-serif' },
+  { id: 'gaming', name: 'Gaming',  css: 'Bahnschrift,"Segoe UI",system-ui,sans-serif' },
+  { id: 'tech',   name: 'Technik', css: '"Cascadia Code","Cascadia Mono",Consolas,monospace' },
+  { id: 'rund',   name: 'Rund',    css: '"Trebuchet MS","Segoe UI",system-ui,sans-serif' }
+];
+
+const BG_EFFECTS = [
+  { id: 'none',     name: 'Keiner' },
+  { id: 'snow',     name: 'Schnee' },
+  { id: 'stars',    name: 'Sterne' },
+  { id: 'particles', name: 'Partikel' },
+  { id: 'aurora',   name: 'Aurora' },
+  { id: 'grid',     name: 'Retro-Gitter' }
+];
+
+const DEFAULT_SETTINGS = {
+  theme: 'frost', custom: { bg: '#0b131c', acc: '#a5f3fc', acc2: '#5fb4d6' },
+  tile: 'clean', tileSize: 2, radius: 2, font: 'modern', anim: 'full', tilt: true, glow: 40,
+  bgfx: 'none', sidebar: 'wide', autoplay: true, minimize: true, restore: true,
+  sort: 'recent', view: 'grid', season: true, vol: .8
+};
+
+/* Farben fuer Konto-Bilder */
+const AVATAR_COLORS = ['#a5f3fc', '#38bdf8', '#818cf8', '#c084fc', '#f472b6', '#fb7185', '#f97316', '#facc15', '#4ade80', '#2dd4bf'];
+
+/* Eigene kleine Icons (Linien-Stil) */
+const ICONS = {
+  home: '<path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 9.8V20h13V9.8"/><path d="M10 20v-5.5h4V20"/>',
+  grid: '<rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/>',
+  stats: '<path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-7"/><path d="M21 20H3"/>',
+  gear: '<circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  play: '<path d="M7 4.5v15l12.5-7.5Z" fill="currentColor" stroke="none"/>',
+  pause: '<rect x="6" y="4.5" width="4" height="15" rx="1" fill="currentColor" stroke="none"/><rect x="14" y="4.5" width="4" height="15" rx="1" fill="currentColor" stroke="none"/>',
+  folder: '<path d="M3.5 6.5a2 2 0 0 1 2-2h4l2 2.5h7a2 2 0 0 1 2 2v8.5a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2Z"/>',
+  edit: '<path d="M4 20h4L19 9l-4-4L4 16Z"/><path d="m13.5 6.5 4 4"/>',
+  trash: '<path d="M4.5 7h15"/><path d="M9.5 7V4.5h5V7"/><path d="M6.5 7l1 13h9l1-13"/>',
+  heart: '<path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.4 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10Z"/>',
+  search: '<circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5"/>',
+  clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+  x: '<path d="M6 6l12 12M18 6 6 18"/>',
+  min: '<path d="M5 12h14"/>',
+  max: '<rect x="5.5" y="5.5" width="13" height="13" rx="1.5"/>',
+  restore: '<rect x="5" y="8.5" width="10.5" height="10.5" rx="1.5"/><path d="M8.5 8.5V6.5a1.5 1.5 0 0 1 1.5-1.5h7.5A1.5 1.5 0 0 1 19 6.5V14a1.5 1.5 0 0 1-1.5 1.5h-2"/>',
+  expand: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
+  check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
+  warn: '<path d="M12 3.5 2.5 20h19Z"/><path d="M12 10v4.5M12 17.2v.3"/>',
+  film: '<rect x="3.5" y="5" width="17" height="14" rx="2"/><path d="M3.5 9.5h17M3.5 14.5h17M8 5v14M16 5v14"/>',
+  bolt: '<path d="M13 3 5 13.5h6L10 21l8-10.5h-6Z"/>',
+  trophy: '<path d="M8 4h8v5a4 4 0 0 1-8 0Z"/><path d="M8 6H4.5a3 3 0 0 0 3.5 4M16 6h3.5a3 3 0 0 1-3.5 4"/><path d="M12 13v4M8.5 20h7M9.5 17h5"/>',
+  chevL: '<path d="m15 5-7 7 7 7"/>',
+  chevR: '<path d="m9 5 7 7-7 7"/>',
+  replay: '<path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3"/><path d="M4.5 4.5v4h4"/>',
+  user: '<circle cx="12" cy="8.5" r="4"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/>',
+  sparkle: '<path d="M12 3.5 13.8 10.2 20.5 12 13.8 13.8 12 20.5 10.2 13.8 3.5 12 10.2 10.2Z"/>',
+  download: '<path d="M12 4v11"/><path d="m7 10.5 5 5 5-5"/><path d="M4.5 19.5h15"/>',
+  logout: '<path d="M14 4.5h4a1.5 1.5 0 0 1 1.5 1.5v12a1.5 1.5 0 0 1-1.5 1.5h-4"/><path d="M10 16.5 5.5 12 10 7.5"/><path d="M5.5 12H15"/>',
+  users: '<circle cx="9" cy="9" r="3.5"/><path d="M2.5 19.5a6.5 6.5 0 0 1 13 0"/><path d="M15.5 5.6a3.5 3.5 0 0 1 0 6.8M18 14a6.5 6.5 0 0 1 3.5 5.5"/>',
+  lock: '<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/>',
+  share: '<circle cx="17.5" cy="5.5" r="2.5"/><circle cx="6.5" cy="12" r="2.5"/><circle cx="17.5" cy="18.5" r="2.5"/><path d="m8.7 10.8 6.6-4M8.7 13.2l6.6 4"/>',
+  gift: '<rect x="4" y="9" width="16" height="11" rx="1.5"/><path d="M3 9h18v-1.5a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1Z"/><path d="M12 6.5V20"/><path d="M12 6.5C10.5 3 7 3.5 7.5 5.5c.3 1 2.5 1 4.5 1Zm0 0c1.5-3.5 5-3 4.5-1-.3 1-2.5 1-4.5 1Z"/>',
+  refresh: '<path d="M19.5 12a7.5 7.5 0 0 1-13.3 4.7"/><path d="M4.5 12a7.5 7.5 0 0 1 13.3-4.7"/><path d="M18 3.5v4h-4M6 20.5v-4h4"/>',
+  hdd: '<rect x="3.5" y="13" width="17" height="6.5" rx="1.5"/><path d="M5.5 13 8 5h8l2.5 8"/><path d="M16.5 16.3h.01"/>',
+  vol: '<path d="M4.5 9.5h3l4.5-4v13l-4.5-4h-3Z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/>',
+  mute: '<path d="M4.5 9.5h3l4.5-4v13l-4.5-4h-3Z"/><path d="m16 9.5 5 5M21 9.5l-5 5"/>',
+  compass: '<circle cx="12" cy="12" r="8.5"/><path d="m15.5 8.5-2 5-5 2 2-5Z"/>'
+};
+function icon(name, cls) {
+  return '<svg class="ic' + (cls ? ' ' + cls : '') + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (ICONS[name] || '') + '</svg>';
+}
+
+/* Spiele-Katalog (alle Spiele, die es gerade gibt). Man muss sie erst herunterladen.
+   src = Entwickler-Ordner relativ zu "Dokumente" (wenn vorhanden, kommt der Download von dort, sonst aus dem
+   Paket Launcherdateien\Store\<id>). exe = Start-Datei im Spielordner.
+   trailer/loop = fertige Videos in assets/games/<folder>/ (Trailer mit Musik, Loop stumm fuer die Startseite). */
+const BUILTIN_GAMES = [
+  /* Unreal-Engine-5-Versionen (Projekte in Dokumente\Unreal Projects, gepackt nach Build\Windows) */
+  {
+    id: 'the-collector-ue', name: 'The Collector (Unreal)', src: 'Unreal Projects\\TheCollector\\Build\\Windows', exe: 'TheCollector.exe',
+    genre: 'Horror-Comedy', tags: ['Horror', 'Comedy', 'Weihnachten', 'Unreal Engine 5'], color: '#e23b3b', coverStyle: 'creepy',
+    tagline: 'Neu gebaut in Unreal Engine 5.',
+    desc: 'The Collector, komplett neu gebaut in Unreal Engine 5 – mit echtem Licht und Schatten. Drei Häuser: das Miller-Haus, das alte Museum und das Spielzeug-Hotel. Sammle die Teile des Hearthlight, versteck dich vor dem blinden Lauscher und entkomme im Finale dem Sammler selbst. Mit Opa Tannenzapf, Story-Momenten und einem Ende, das du nicht erwartest. (Beta)',
+    folder: 'collector-ue', poster: 'poster',
+    scenes: [
+      { img: 'ue-1', cap: 'THE COLLECTOR', sub: 'Neu gebaut in Unreal Engine 5.' },
+      { img: 'ue-2', cap: 'Das Miller-Haus.', sub: 'Pip ist weg.' },
+      { img: 'ue-3', cap: 'Das alte Museum.', sub: 'Die Wächter sind nach Hause gegangen. Etwas anderes nicht.' },
+      { img: 'ue-4', cap: 'Das Spielzeug-Hotel.', sub: 'Hier wartet Pip.', bright: true },
+      { img: 'ue-5', cap: 'Und ER wartet auch.', sub: '' },
+      { img: 'ue-1', cap: 'THE COLLECTOR', sub: 'Jetzt in deiner Bibliothek', end: true }
+    ]
+  },
+  {
+    id: 'night-circuit-ue', name: 'Night Circuit (Unreal)', src: 'Unreal Projects\\NightCircuit\\Build\\Windows', exe: 'NightCircuit.exe',
+    genre: 'Rennspiel', tags: ['Rennen', 'Neon', 'Nacht', 'Unreal Engine 5'], color: '#22d3ee', coverStyle: 'neon',
+    tagline: 'Die Neon-Stadt. Jetzt in Unreal Engine 5.',
+    desc: 'Die Neon-Stadt, neu gebaut in Unreal Engine 5: nasse Straßen, über 100 Hochhäuser, Laternen und Werbe-Bildschirme bei Nacht. Fahr Straßenrennen über 3 Runden durch leuchtende Tore – mit Nitro, Drift-Punkten und Bestzeiten – oder cruise im Free Ride durch die Stadt. Mit Motor-Sound und frei belegbaren Tasten. (Beta)',
+    folder: 'nightcircuit-ue', poster: 'poster',
+    scenes: [
+      { img: 'ue-1', cap: 'NIGHT CIRCUIT', sub: 'Neu gebaut in Unreal Engine 5.' },
+      { img: 'ue-2', cap: 'Neon. Asphalt. Vollgas.', sub: '' },
+      { img: 'ue-3', cap: '3 Runden. Keine Gnade.', sub: 'Straßenrennen durch Neon-Tore' },
+      { img: 'ue-4', cap: 'Die Stadt gehört dir.', sub: 'Free Ride' },
+      { img: 'ue-1', cap: 'NIGHT CIRCUIT', sub: 'Jetzt in deiner Bibliothek', end: true }
+    ]
+  },
+  {
+    id: 'fraglings', name: 'FRAGLINGS', src: 'Unreal Projects\\Fraglings\\Build\\Windows', exe: 'Fraglings.exe',
+    genre: 'Shooter', tags: ['Shooter', 'Action', 'Bots', 'Unreal Engine 5'], color: '#f59e0b', coverStyle: 'neon',
+    tagline: 'Echt. Schnell. Gnadenlos.',
+    desc: 'Realistischer Shooter in Unreal Engine 5. Kämpf allein oder im Team gegen bis zu 11 Bots auf 3 Maps (Dockside, Frostbite, Ashgrove) in 7 Modi: Team Deathmatch, Free-for-all, Gun Game, Detonate, Survival, Schießstand und 1 gegen 3. Dazu Messer- und Waffen-Skins, Shop, Truhen, Luftschlag und Aufklärungsdrohne. (Beta)',
+    folder: 'fraglings',
+    trailer: 'trailer.webm', loop: 'loop.webm', poster: 'poster',
+    scenes: [
+      { img: 'ue-1', cap: 'FRAGLINGS', sub: 'Echt. Schnell. Gnadenlos.' },
+      { img: 'ue-2', cap: 'Willkommen in Dockside.', sub: 'Container, Kräne und Lagerhallen' },
+      { img: 'ue-3', cap: 'Jeder Frag zählt.', sub: '7 Modi, bis zu 11 Bots' },
+      { img: 'ue-4', cap: 'Frostbite.', sub: 'Schnee, Hütten und Tannen' },
+      { img: 'ue-5', cap: 'Bleib bei deinem Team.', sub: '' },
+      { img: 'ue-1', cap: 'FRAGLINGS', sub: 'Jetzt in deiner Bibliothek', end: true }
+    ]
+  },
+  /* beta: true = vor dem Download kommt eine grosse Beta-Warnung, dazu ein BETA-Abzeichen.
+     Fehlt der Build-Ordner noch, steht beim Spiel "Bald verfügbar" (nicht installierbar). */
+  {
+    id: 'last-ride', name: 'LAST RIDE', beta: true, src: 'Unreal Projects\\LastRide\\Build\\Windows', exe: 'LastRide.exe',
+    genre: 'Battle Royale', tags: ['Shooter', 'Jahrmarkt', 'Bots', 'Skins', 'Unreal Engine 5'], color: '#f97316', coverStyle: 'dusk',
+    tagline: 'Der Jahrmarkt hat geschlossen. Für immer.',
+    desc: 'Battle Royale auf einem verlassenen Jahrmarkt, gegen Bots. Spring aus dem Ballon, öffne deinen Fallschirm, loote Truhen und sei der Letzte, der steht. Mit Shotgun, SMG, Pistole und mehr, Fähigkeiten zum Finden, Kisten zum Zerschlagen und einem Sturm, der immer näher kommt. Dazu 26 Skins mit Umhängen, Spitzhacken, Waffen-Wraps, Emotes und ein Item Shop, der jeden Tag wechselt. Gebaut in Unreal Engine 5. (Beta, Online-Modus kommt als Update)',
+    folder: 'lastride', poster: 'poster',
+    scenes: [
+      { img: 'ue-1', cap: 'LAST RIDE', sub: 'Der Jahrmarkt hat geschlossen. Für immer.' },
+      { img: 'ue-2', cap: 'Spring aus dem Ballon.', sub: 'Und öffne den Fallschirm. Rechtzeitig.' },
+      { img: 'ue-3', cap: 'Loote die Truhen.', sub: 'Shotgun, SMG, Pistole …' },
+      { img: 'ue-4', cap: 'Der Sturm kommt.', sub: 'Bleib in der Zone.' },
+      { img: 'ue-5', cap: 'Nur einer fährt die letzte Runde.', sub: '' },
+      { img: 'ue-1', cap: 'LAST RIDE', sub: 'Jetzt in deiner Bibliothek', end: true }
+    ]
+  },
+  {
+    id: 'the-collector', name: 'The Collector', src: 'The Collector\\App\\The Collector', exe: 'TheCollector.exe',
+    genre: 'Horror-Comedy', tags: ['Horror', 'Comedy', 'Weihnachten', 'Schleichen'], color: '#e23b3b', coverStyle: 'creepy',
+    tagline: 'Weihnachten war noch nie so gruselig.',
+    desc: 'Du bist ein kleiner Wichtel, und der Sammler hat deinen Freund Pip geschnappt. Schleich dich durch das Miller-Haus, das alte Museum und das Spielzeug-Hotel – vorbei an blinden Lauschern, die jedes Geräusch hören. Sogar deine echte Stimme übers Mikrofon. Horror und Comedy mit Weihnachtswichteln.',
+    folder: 'collector',
+    trailer: 'trailer.webm', loop: 'loop.webm', poster: 'poster',
+    scenes: [
+      { img: 'title-1', video: 'title.webm', cap: 'THE COLLECTOR', sub: 'Eine Weihnachtsgeschichte. Irgendwie.' },
+      { img: 'intro-1', video: 'intro-1.webm', cap: 'Die perfekte Weihnachtsfeier.', sub: '' },
+      { img: 'intro-2', video: 'intro-2.webm', cap: 'Bis ER kam.', sub: '' },
+      { img: 'house-1', video: 'house.webm', cap: 'Er hat Pip geholt.', sub: 'Hol ihn zurück.' },
+      { img: 'monster', video: 'monster.webm', cap: 'Sie sehen dich nicht.', sub: 'Aber sie hören alles. Sogar deine Stimme.', bright: true },
+      { img: 'intro-3', cap: 'THE COLLECTOR', sub: 'Jetzt in deiner Bibliothek', end: true, bright: true }
+    ]
+  },
+  {
+    id: 'night-circuit', name: 'Night Circuit', src: 'NightCircuit', exe: 'NightCircuit.exe',
+    genre: 'Open-World-Action', tags: ['Rennen', 'Action', 'Story', 'Koop'], color: '#22d3ee', coverStyle: 'neon',
+    tagline: 'Eine Stadt. Eine Nacht. Kein Limit.',
+    desc: 'Open-World-Action in einer Neon-Stadt bei Nacht. Zwei Storys in einem Spiel: „Night Circuit“ mit 14 Aufträgen und die Fortsetzung „HALO“ mit den Maschinen von Helix. Dazu Rennen, Drift-Aufträge, Nebenmissionen, Polizei-Verfolgungen, 40 versteckte Daten-Chips und Koop zu zweit übers Internet.',
+    folder: 'nightcircuit',
+    trailer: 'trailer.webm', loop: 'loop.webm', poster: 'poster',
+    alt: [{ label: 'Direkt mit der HALO-Story starten', exe: 'NightCircuitHALO.exe' }],
+    scenes: [
+      { img: 'fly-1', video: 'fly-1.webm', cap: 'NIGHT CIRCUIT', sub: 'Eine Stadt. Eine Nacht.' },
+      { img: 'fly-2', video: 'fly-2.webm', cap: 'Neon. Asphalt. Vollgas.', sub: '' },
+      { img: 'fly-3', video: 'fly-3.webm', cap: '14 Aufträge. 2 Storys.', sub: '' },
+      { img: 'fly-4', video: 'fly-4.webm', cap: 'Die ganze Stadt gehört dir.', sub: 'Vom Strand bis zum Hafen' },
+      { img: 'fly-5', video: 'fly-5.webm', cap: 'Zu zweit noch lauter.', sub: 'Koop übers Internet' },
+      { img: 'fly-6', video: 'fly-6.webm', cap: 'NIGHT CIRCUIT', sub: 'Jetzt in deiner Bibliothek', end: true }
+    ]
+  }
+];
