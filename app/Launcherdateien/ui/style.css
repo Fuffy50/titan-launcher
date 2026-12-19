@@ -171,7 +171,7 @@ body.sb-compact .profile { justify-content: center; }
 .hero .shade { position: absolute; inset: 0; background:
   linear-gradient(90deg, rgba(0, 0, 0, .82) 0%, rgba(0, 0, 0, .45) 38%, transparent 70%),
   linear-gradient(0deg, rgba(0, 0, 0, .7) 0%, transparent 45%); pointer-events: none; }
-.hero .hc { position: absolute; left: 48px; bottom: 44px; max-width: min(560px, 55%); color: #fff; }
+.hero .hc { position: absolute; left: 48px; bottom: 44px; max-width: min(560px, 55%, calc(100% - 560px)); color: #fff; }  /* Platz fuer die Spiele-Leiste rechts (max. 3) */
 .hero .chips { display: flex; gap: 8px; margin-bottom: 14px; }
 .chip { font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; padding: 5px 10px; border-radius: 999px; background: rgba(255, 255, 255, .12); backdrop-filter: blur(10px); color: #fff; }
 .chip.acc { background: var(--acc); color: var(--onacc); }

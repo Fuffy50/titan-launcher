@@ -180,38 +180,8 @@ const BUILTIN_GAMES = [
       { img: 'ue-5', cap: 'Nur einer fährt die letzte Runde.', sub: '' },
       { img: 'ue-1', cap: 'LAST RIDE', sub: 'Jetzt in deiner Bibliothek', end: true }
     ]
-  },
-  {
-    id: 'the-collector', name: 'The Collector', src: 'The Collector\\App\\The Collector', exe: 'TheCollector.exe',
-    genre: 'Horror-Comedy', tags: ['Horror', 'Comedy', 'Weihnachten', 'Schleichen'], color: '#e23b3b', coverStyle: 'creepy',
-    tagline: 'Weihnachten war noch nie so gruselig.',
-    desc: 'Du bist ein kleiner Wichtel, und der Sammler hat deinen Freund Pip geschnappt. Schleich dich durch das Miller-Haus, das alte Museum und das Spielzeug-Hotel – vorbei an blinden Lauschern, die jedes Geräusch hören. Sogar deine echte Stimme übers Mikrofon. Horror und Comedy mit Weihnachtswichteln.',
-    folder: 'collector',
-    trailer: 'trailer.webm', loop: 'loop.webm', poster: 'poster',
-    scenes: [
-      { img: 'title-1', video: 'title.webm', cap: 'THE COLLECTOR', sub: 'Eine Weihnachtsgeschichte. Irgendwie.' },
-      { img: 'intro-1', video: 'intro-1.webm', cap: 'Die perfekte Weihnachtsfeier.', sub: '' },
-      { img: 'intro-2', video: 'intro-2.webm', cap: 'Bis ER kam.', sub: '' },
-      { img: 'house-1', video: 'house.webm', cap: 'Er hat Pip geholt.', sub: 'Hol ihn zurück.' },
-      { img: 'monster', video: 'monster.webm', cap: 'Sie sehen dich nicht.', sub: 'Aber sie hören alles. Sogar deine Stimme.', bright: true },
-      { img: 'intro-3', cap: 'THE COLLECTOR', sub: 'Jetzt in deiner Bibliothek', end: true, bright: true }
-    ]
-  },
-  {
-    id: 'night-circuit', name: 'Night Circuit', src: 'NightCircuit', exe: 'NightCircuit.exe',
-    genre: 'Open-World-Action', tags: ['Rennen', 'Action', 'Story', 'Koop'], color: '#22d3ee', coverStyle: 'neon',
-    tagline: 'Eine Stadt. Eine Nacht. Kein Limit.',
-    desc: 'Open-World-Action in einer Neon-Stadt bei Nacht. Zwei Storys in einem Spiel: „Night Circuit“ mit 14 Aufträgen und die Fortsetzung „HALO“ mit den Maschinen von Helix. Dazu Rennen, Drift-Aufträge, Nebenmissionen, Polizei-Verfolgungen, 40 versteckte Daten-Chips und Koop zu zweit übers Internet.',
-    folder: 'nightcircuit',
-    trailer: 'trailer.webm', loop: 'loop.webm', poster: 'poster',
-    alt: [{ label: 'Direkt mit der HALO-Story starten', exe: 'NightCircuitHALO.exe' }],
-    scenes: [
-      { img: 'fly-1', video: 'fly-1.webm', cap: 'NIGHT CIRCUIT', sub: 'Eine Stadt. Eine Nacht.' },
-      { img: 'fly-2', video: 'fly-2.webm', cap: 'Neon. Asphalt. Vollgas.', sub: '' },
-      { img: 'fly-3', video: 'fly-3.webm', cap: '14 Aufträge. 2 Storys.', sub: '' },
-      { img: 'fly-4', video: 'fly-4.webm', cap: 'Die ganze Stadt gehört dir.', sub: 'Vom Strand bis zum Hafen' },
-      { img: 'fly-5', video: 'fly-5.webm', cap: 'Zu zweit noch lauter.', sub: 'Koop übers Internet' },
-      { img: 'fly-6', video: 'fly-6.webm', cap: 'NIGHT CIRCUIT', sub: 'Jetzt in deiner Bibliothek', end: true }
-    ]
   }
 ];
+/* Leon (19.12.2026): die alten HTML-Versionen "The Collector" und "Night Circuit" sind raus, es gibt nur noch die Unreal-Spiele.
+   Ihre Eintraege werden beim Laden auch aus jeder Bibliothek entfernt (app.js normAccount). Trailer/Bilder: Titan Launcher\_archiv */
+const REMOVED_GAMES = ['the-collector', 'night-circuit'];

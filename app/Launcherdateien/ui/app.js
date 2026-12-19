@@ -63,6 +63,7 @@ function normAccount(a) {
   a.settings.custom = Object.assign({}, DEFAULT_SETTINGS.custom, a.settings.custom || {});
   delete a.settings.profile;
   a.games = Array.isArray(a.games) ? a.games : [];
+  a.games = a.games.filter(g => !(g && REMOVED_GAMES.indexOf(g.id) >= 0));  // alte, entfernte Spiele (data.js)
   a.games.forEach(g => { if (builtin(g)) { delete g.path; delete g.rel; delete g.autoPath; delete g.alt; } });
   if (!a.color) a.color = AVATAR_COLORS[0];
   if (a.remember == null) a.remember = true;
@@ -1202,7 +1203,7 @@ function splitTitle(s) {
 function heroList() {
   const lib = sortedGames('recent');
   const extra = BUILTIN_GAMES.filter(b => !inLib(b.id)).map(b => catGame(b.id));
-  return lib.concat(extra).slice(0, 5);
+  return lib.concat(extra).slice(0, 3);  // Leon (19.12.): hoechstens 3, sonst liegt die Leiste ueber dem Text
 }
 function homeLibHtml() {
   const gs = sortedGames('recent');
