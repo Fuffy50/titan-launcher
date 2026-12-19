@@ -6,5 +6,13 @@
                              "sha256":  "ff14caf784378cf6cc278355a4d1489ca6db4e5be4af4bb403b00237c3f17795",
                              "files":  28,
                              "bytes":  537632049
-                         }
+                         },
+    "fraglings":  {
+                      "ver":  "2b6677d10cf1",
+                      "url":  "https://github.com/Fuffy50/titan-launcher/releases/download/spiele/fraglings-2b6677d10cf1.zip",
+                      "size":  444458214,
+                      "sha256":  "bb8066eff031abf5aff71395617bcce80222d532a04fda24b6a3a918671288eb",
+                      "files":  28,
+                      "bytes":  598610719
+                  }
 }
