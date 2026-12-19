@@ -14,5 +14,13 @@
                       "sha256":  "bb8066eff031abf5aff71395617bcce80222d532a04fda24b6a3a918671288eb",
                       "files":  28,
                       "bytes":  598610719
-                  }
+                  },
+    "night-circuit-ue":  {
+                             "ver":  "64dbbe2c98d3",
+                             "url":  "https://github.com/Fuffy50/titan-launcher/releases/download/spiele/night-circuit-ue-64dbbe2c98d3.zip",
+                             "size":  502974794,
+                             "sha256":  "48b5d9a42c378456c46ffffaab9dcdc632df5b692ff71f52c0b60fb5ed84a8bb",
+                             "files":  37,
+                             "bytes":  658846672
+                         }
 }
