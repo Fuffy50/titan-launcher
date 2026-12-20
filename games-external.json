@@ -24,12 +24,12 @@
                              "bytes":  658846672
                          },
     "last-ride":  {
-                      "ver":  "5ce609c6a1e7",
-                      "url":  "https://github.com/Fuffy50/titan-launcher/releases/download/spiele/last-ride-5ce609c6a1e7.zip",
-                      "size":  478867756,
-                      "sha256":  "a3306da0471cb4ea9bf69e8b0effa88459e19ea9f81276c7a81fa95adc9b590d",
-                      "files":  30,
-                      "bytes":  633536472
+                      "ver":  "bcb4ab592975",
+                      "url":  "https://github.com/Fuffy50/titan-launcher/releases/download/spiele/last-ride-bcb4ab592975.zip",
+                      "size":  479061452,
+                      "sha256":  "40b8253b37b7da87e4417024ab9be26e5b77e4ff472efe408f20fc20e95454bc",
+                      "files":  31,
+                      "bytes":  633944648
                   },
     "the-collector":  {
                           "ver":  "dd15d7e5811d",
