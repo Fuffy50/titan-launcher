@@ -1,11 +1,11 @@
 {
     "the-collector-ue":  {
-                             "ver":  "df9bf8a88a89",
-                             "url":  "https://github.com/Fuffy50/titan-launcher/releases/download/spiele/the-collector-ue-df9bf8a88a89.zip",
-                             "size":  384555337,
-                             "sha256":  "e7e7ac879de37fa011a40564886f51063a9593468bafb6b3639cd40d28671bf5",
+                             "ver":  "4144148d3aaa",
+                             "url":  "https://github.com/Fuffy50/titan-launcher/releases/download/spiele/the-collector-ue-4144148d3aaa.zip",
+                             "size":  384584929,
+                             "sha256":  "fe4ab7606e10b6ba930b57044f811639a4bbda5f43324440ee1eed9ebb4ee5f3",
                              "files":  29,
-                             "bytes":  538668718
+                             "bytes":  538704810
                          },
     "fraglings":  {
                       "ver":  "12b619775e72",
