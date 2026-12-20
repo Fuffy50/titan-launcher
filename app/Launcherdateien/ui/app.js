@@ -742,7 +742,10 @@ function checkOnline(manual) {
     ONLINE = d; mergeOnline();
     if (TEST) host.send({ t: 'log', msg: 'online ' + JSON.stringify({ launcher: d.launcher && d.launcher.version, games: Object.keys(d.games || {}) }) });
     const ups = BUILTIN_GAMES.filter(b => inLib(b.id) && SCAN[b.id] && SCAN[b.id].inst && gstate(gameById(b.id)) === 'update');
-    if (!tellSelf() && manual) toast(ups.length ? ups.length + (ups.length === 1 ? ' Spiel hat' : ' Spiele haben') + ' ein Update' : 'Alles ist aktuell', ups.length ? ups.map(b => b.name).join(', ') + ' – einfach auf „Update“ klicken.' : 'Launcher ' + VERSION + ' und alle Spiele sind auf dem neuesten Stand.', ups.length ? 'refresh' : 'check');
+    // schon einmal gemeldetes Launcher-Update: beim Suchen von Hand nicht "Alles ist aktuell" sagen (Bug 19.12.2026)
+    const told = tellSelf(), ready = !!(SELF && SELF.phase === 'ready');
+    if (!told && manual && selfAvail()) toast(ready ? 'Update ist bereit' : 'Launcher-Update ' + ONLINE.launcher.version + ' ist da', ready ? 'Unten links auf „Jetzt neu starten“ klicken.' : 'Unten links auf „Jetzt updaten“ klicken.', 'refresh');
+    else if (!told && manual) toast(ups.length ? ups.length + (ups.length === 1 ? ' Spiel hat' : ' Spiele haben') + ' ein Update' : 'Alles ist aktuell', ups.length ? ups.map(b => b.name).join(', ') + ' – einfach auf „Update“ klicken.' : 'Launcher ' + VERSION + ' und alle Spiele sind auf dem neuesten Stand.', ups.length ? 'refresh' : 'check');
     if (S) refreshSoft();
   });
 }

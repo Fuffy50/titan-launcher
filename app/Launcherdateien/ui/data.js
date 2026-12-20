@@ -121,12 +121,12 @@ const BUILTIN_GAMES = [
   /* Unreal-Engine-5-Versionen (Projekte in Dokumente\Unreal Projects, gepackt nach Build\Windows) */
   {
     id: 'the-collector-ue', name: 'The Collector (Unreal)', src: 'Unreal Projects\\TheCollector\\Build\\Windows', exe: 'TheCollector.exe',
-    genre: 'Horror-Comedy', tags: ['Horror', 'Comedy', 'Weihnachten', 'Unreal Engine 5'], color: '#e23b3b', coverStyle: 'creepy',
-    tagline: 'Neu gebaut in Unreal Engine 5.',
-    desc: 'The Collector, komplett neu gebaut in Unreal Engine 5 – mit echtem Licht und Schatten. Drei Häuser: das Miller-Haus, das alte Museum und das Spielzeug-Hotel. Sammle die Teile des Hearthlight, versteck dich vor dem blinden Lauscher und entkomme im Finale dem Sammler selbst. Mit Opa Tannenzapf, Story-Momenten und einem Ende, das du nicht erwartest. (Beta)',
+    genre: 'Horror-Comedy', tags: ['Horror', 'Comedy', 'Mehrspieler', 'Unreal Engine 5'], color: '#e23b3b', coverStyle: 'creepy',
+    tagline: 'Neu gebaut in Unreal Engine 5. Jetzt mit Mehrspieler.',
+    desc: 'The Collector, komplett neu gebaut in Unreal Engine 5 – mit echtem Licht und Schatten. Drei Häuser: das Miller-Haus, das alte Museum und das Spielzeug-Hotel. Sammle die Teile des Hearthlight, versteck dich vor dem blinden Lauscher und entkomme im Finale dem Sammler selbst. Mit Opa Tannenzapf, Story-Momenten und einem Ende, das du nicht erwartest. Neu: Mehrspieler für bis zu 4 Spieler mit 5-stelligem Raum-Code und Proximity-Voice – wer in deiner Nähe ist, hört dich. (Beta)',
     folder: 'collector-ue', poster: 'poster',
     scenes: [
-      { img: 'ue-1', cap: 'THE COLLECTOR', sub: 'Neu gebaut in Unreal Engine 5.' },
+      { img: 'ue-1', cap: 'THE COLLECTOR', sub: 'Neu gebaut in Unreal Engine 5. Jetzt mit Mehrspieler.' },
       { img: 'ue-2', cap: 'Das Miller-Haus.', sub: 'Pip ist weg.' },
       { img: 'ue-3', cap: 'Das alte Museum.', sub: 'Die Wächter sind nach Hause gegangen. Etwas anderes nicht.' },
       { img: 'ue-4', cap: 'Das Spielzeug-Hotel.', sub: 'Hier wartet Pip.', bright: true },
@@ -135,7 +135,7 @@ const BUILTIN_GAMES = [
     ]
   },
   /* Leon (19.12.2026, spaet): die klassische HTML-Version wieder rein, damit man zusammen spielen kann
-     (Mehrspieler bis 4 mit Proximity-Voice), bis die Unreal-Version Mehrspieler hat. Die Id bleibt 'the-collector'. */
+     (Mehrspieler bis 4 mit Proximity-Voice). Seit 20.12.2026 hat auch die Unreal-Version Mehrspieler; Classic bleibt drin. Die Id bleibt 'the-collector'. */
   {
     id: 'the-collector', name: 'The Collector (Classic)', src: 'The Collector\\App\\The Collector', exe: 'TheCollector.exe',
     genre: 'Horror-Comedy', tags: ['Horror', 'Comedy', 'Weihnachten', 'Koop'], color: '#e23b3b', coverStyle: 'creepy',
