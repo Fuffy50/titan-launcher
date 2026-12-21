@@ -979,3 +979,11 @@ body.anim-off .hero .stage, body.anim-off .hero .hc { transform: none; }
 .er-dc a:hover { text-decoration: underline; }
 .er-dc ol { margin: 4px 0 0; padding-left: 20px; line-height: 1.6; }
 .er-dc ol b { display: inline; color: var(--ink); font-size: inherit; text-transform: none; letter-spacing: 0; margin: 0; }
+/* Discord-Knopf in der Seitenleiste */
+.sb-dc { display: flex; align-items: center; justify-content: center; gap: 10px; height: 40px; border-radius: 12px; border: 1px solid color-mix(in srgb, #5865f2 45%, transparent); background: color-mix(in srgb, #5865f2 16%, var(--s2)); color: #c7cbff; font-weight: 700; white-space: nowrap; transition: background .25s, transform .25s var(--spring); }
+.sb-dc[hidden] { display: none; }
+.sb-dc:hover { background: color-mix(in srgb, #5865f2 30%, var(--s2)); transform: translateY(-2px); }
+.sb-dc:active { transform: scale(.97); }
+.sb-dc .ic { width: 19px; height: 19px; }
+body.sb-compact .sb-dc span { display: none; }
+body.sb-compact .sb-dc { padding: 0; }

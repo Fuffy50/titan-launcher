@@ -49,6 +49,7 @@ let UPD_URL = '';      // Adresse der Update-Liste (data.js UPDATE_URL oder --up
 let ONLINE = null;     // Update-Liste: { launcher: { version, base, files: [{p,s,h}], notes }, games: { id: { ver, url, size, sha256 } } }
 let ONLINE_AT = 0;     // wann zuletzt nachgeschaut
 let ONLINE_DONE = false; // erste Antwort da (oder Fehler) – erst dann starten die ersten Downloads
+const LAUNCH_PATH = {};  // id -> Pfad der gestarteten Exe (fuer Absturzberichte)
 
 /* Fehlerberichte: Discord-Einladung + Adresse fuer Berichte (kommt aus updates.json "support", sonst diese Werte) */
 const SUPPORT_DEF = { discord: 'https://discord.gg/jTUvEry3NE', report: 'https://discord.com/api/webhooks/1584666144374128911/HZuHwRSrlTHRH-hd1gkbKdLphAhgJYwTToLoHjtv_oUp4Hy9ZJdszwcr-SVO1u06693_' };  // Ersatz, falls updates.json nicht ladbar ist (dort steht der aktuelle Stand)
@@ -600,6 +601,7 @@ function play(g, alt) {
   RUN[g.id] = 'start';
   updateRunUI();
   tlog('Spiel starten: ' + g.id + (alt ? ' (alte Version)' : ''));
+  LAUNCH_PATH[g.id] = path;
   toast(g.name + ' startet …', 'Viel Spaß beim Zocken!', 'play');
   if (host.ok) host.send({ t: 'launch', id: g.id, path, args: alt ? (alt.args || '') : (g.args || '') });
   else setTimeout(() => onHost({ t: 'launched', id: g.id, tracked: true }), 400);
@@ -725,6 +727,21 @@ addEventListener('focus', () => {
 /* ================= Online-Updates ================= */
 /* Spiele: Wer den Entwickler-Ordner nicht hat (also Freunde), laedt online – und bekommt Updates,
    sobald die Update-Liste eine neue Version nennt (Vergleich ueber srcSig = "online:<ver>"). */
+/* Halb geladene Downloads (Launcher war zu, Internet weg) beim Start einmal fortsetzen */
+let PARTIAL_CHECKED = false;
+function resumePartials() {
+  if (PARTIAL_CHECKED || !S || !scanned || !ONLINE_DONE || !ONLINE) return;
+  PARTIAL_CHECKED = true;
+  for (const id in SCAN) {
+    const s = SCAN[id], b = catalog(id);
+    if (!b || !s || !s.partial || s.src !== 'online' || !s.online || s.partialVer !== s.online.ver) continue;
+    if ((DL.cur && DL.cur.id === id) || DL.q.indexOf(id) >= 0) continue;
+    tlog('Halber Download gefunden: ' + id + ' (' + s.partial + ' Bytes, Version ' + s.partialVer + ')');
+    if (TEST) host.send({ t: 'log', msg: 'resumePartial ' + id + ' ' + s.partial });
+    toast('Download geht weiter', b.name + ': ' + fmtSize(s.partial) + ' waren schon geladen.', 'download');
+    startDownload(id, null, true, true);
+  }
+}
 function mergeOnline() {
   if (!ONLINE || !ONLINE.games) return;
   for (const id in ONLINE.games) {
@@ -749,7 +766,7 @@ function checkOnline(manual) {
     if (!r || !r.ok) { if (manual) toast('Keine Verbindung', 'Die Update-Seite war nicht erreichbar. Prüf dein Internet.', 'warn', true); return; }
     let d = null; try { d = JSON.parse(r.data); } catch (e) { }
     if (!d || typeof d !== 'object') { if (manual) toast('Update-Liste kaputt', 'Bitte später nochmal versuchen.', 'warn', true); return; }
-    ONLINE = d; mergeOnline();
+    ONLINE = d; mergeOnline(); paintDc(); resumePartials();
     if (TEST) host.send({ t: 'log', msg: 'online ' + JSON.stringify({ launcher: d.launcher && d.launcher.version, games: Object.keys(d.games || {}) }) });
     const ups = BUILTIN_GAMES.filter(b => inLib(b.id) && SCAN[b.id] && SCAN[b.id].inst && gstate(gameById(b.id)) === 'update');
     // schon einmal gemeldetes Launcher-Update: beim Suchen von Hand nicht "Alles ist aktuell" sagen (Bug 19.12.2026)
@@ -895,6 +912,18 @@ function onHost(m) {
     case 'exited': {
       if (!m.id) break;
       delete RUN[m.id];
+      if (m.code) {
+        // Spiel hat sich mit Fehlercode beendet -> wahrscheinlich abgestuerzt: Fehlerfenster mit "Fehler hochladen"
+        const cs = Math.max(0, Math.round(m.secs || 0)), hex = '0x' + (m.code >>> 0).toString(16).toUpperCase(), early = cs < 20;
+        const nm = (gameById(m.id) || catalog(m.id) || { name: m.id }).name;
+        tlog('Spiel beendet mit Code ' + m.code + ' (' + hex + ') nach ' + cs + ' s: ' + m.id);
+        if (TEST) host.send({ t: 'log', msg: 'crash ' + m.id + ' code=' + m.code });
+        setTimeout(() => errorReport({
+          titel: early ? nm + ' startet nicht richtig' : nm + ' ist abgestürzt',
+          text: (early ? 'Das Spiel hat sich direkt nach dem Start wieder beendet' : 'Das Spiel wurde unerwartet beendet') + ' (Fehlercode ' + m.code + ' / ' + hex + ').',
+          aktion: early ? 'Spiel starten' : 'Spielen', spielId: m.id, spielExe: LAUNCH_PATH[m.id] || null, exitCode: m.code, secs: cs
+        }), 700);
+      }
       // Spielzeit gehoert dem Konto, das gerade angemeldet ist (ist es abgemeldet, bekommt sie das letzte Konto)
       const acc = S || ROOT.accounts.find(a => a.id === ROOT.last);
       const gg = acc && acc.games.find(x => x.id === m.id);
@@ -920,6 +949,7 @@ function onHost(m) {
       for (const id in (m.res || {})) SCAN[id] = m.res[id];
       mergeOnline();
       if (!scanned) { scanned = true; if (S) refreshSoft(); } else updateRunUI();
+      resumePartials();
       lastScan = Date.now();
       if (TEST) host.send({ t: 'log', msg: 'scanned ' + JSON.stringify(m.res) });
       break;
@@ -1860,6 +1890,7 @@ function enterApp(acc, picks) {
     if (ready()) go2(); else { const t0 = Date.now(); const iv = setInterval(() => { if (ready() || (scanned && Date.now() - t0 > 9000)) { clearInterval(iv); go2(); } }, 120); setTimeout(() => clearInterval(iv), 20000); }
   } else toast('Willkommen' + (acc.games.length ? ' zurück' : '') + ', ' + acc.name + '!', document.body.classList.contains('xmas') ? 'Frohe Weihnachten 🎄' : 'Viel Spaß beim Zocken.', 'user');
   if (TEST) host.send({ t: 'log', msg: 'entered ' + acc.name });
+  setTimeout(resumePartials, 1500);
 }
 function logout(switchOnly) {
   if (!S) return;
@@ -1876,6 +1907,20 @@ function deleteAccount() {
     showAuth(ROOT.accounts.length ? 'login' : 'welcome');
     toast('Konto gelöscht', '', 'trash');
   });
+}
+
+/* ================= Discord ================= */
+function paintDc() {
+  const b = $('#sbDc'); if (!b) return;
+  const url = supportInfo().discord;
+  b.hidden = !url;
+  b.title = 'Unser Discord: Hilfe, Updates und Leute zum Zocken';
+  b.innerHTML = icon('chat') + '<span>Discord</span>';
+}
+function openDiscord() {
+  const url = supportInfo().discord; if (!url) return;
+  tlog('Discord geoeffnet');
+  if (host.ok) host.send({ t: 'openUrl', url }); else open(url, '_blank');
 }
 
 /* ================= Fehlerberichte ================= */
@@ -1931,6 +1976,8 @@ async function uploadErr(bg, o) {
     code, zeit: new Date().toISOString(), launcher: VERSION, aktion: o.aktion, titel: o.titel, fehler: o.text || '',
     notiz: (($('.er-note', bg) || {}).value || '').trim().slice(0, 600),
     spielId: o.spielId || null, spielName: b ? b.name : null,
+    spielExe: o.spielExe || (o.spielId && gameById(o.spielId) ? exePath(gameById(o.spielId)) || null : null),
+    exitCode: o.exitCode != null ? o.exitCode : undefined, spielSekunden: o.secs != null ? o.secs : undefined,
     spielInstalliert: sc ? { installiert: !!sc.inst, version: sc.instSig || null, groesse: sc.instSize || null } : null,
     spielOnline: og ? { version: og.ver || null, groesse: og.size || og.bytes || null } : null,
     installOrdner: installRoot(),
@@ -1962,7 +2009,7 @@ async function uploadErr(bg, o) {
     '<div class="su-acts"><button class="btn btn-ghost" data-close>Schließen</button>' +
     (sup.discord ? '<button class="btn btn-play" data-erdc>' + icon('chat') + 'Discord öffnen</button>' : '') + '</div>';
   $$('[data-close]', box).forEach(x => x.onclick = bg._close);
-  $$('[data-erdc]', box).forEach(x => x.onclick = e => { e.preventDefault(); host.send({ t: 'openUrl', url: sup.discord }); });
+  $$('[data-erdc]', box).forEach(x => x.onclick = e => { e.preventDefault(); openDiscord(); });
   $('[data-ercopy]', box).onclick = () => copyText(code).then(() => toast('Code kopiert', code, 'copy'));
   copyText(code);
 }
@@ -1981,7 +2028,7 @@ function toast(title, sub, ic, err) {
 
 /* ================= Klicks (eine zentrale Stelle) ================= */
 document.addEventListener('click', e => {
-  const el = e.target.closest('[data-au],[data-aulogin],[data-auc],[data-aupick],#auRem,[data-play],[data-quick],[data-open],[data-go],[data-add],[data-own],[data-catinfo],[data-fav],[data-edit],[data-remove],[data-uninst],[data-update],[data-playold],[data-folder],[data-trailer],[data-pick],[data-back],[data-shot],[data-alt],[data-theme],[data-tile-style],[data-seg] button,[data-tog],[data-reset],[data-opendata],[data-fv],[data-vw],[data-win],[data-dlpause],[data-dlcancel],[data-pickdir],[data-opendir],[data-resetdir],[data-share],[data-selfupd],[data-chkupd],[data-report],[data-pm],[data-acolor],[data-accrem],[data-setpw],[data-delacc],#sbAdd,#profile');
+  const el = e.target.closest('#sbDc,[data-au],[data-aulogin],[data-auc],[data-aupick],#auRem,[data-play],[data-quick],[data-open],[data-go],[data-add],[data-own],[data-catinfo],[data-fav],[data-edit],[data-remove],[data-uninst],[data-update],[data-playold],[data-folder],[data-trailer],[data-pick],[data-back],[data-shot],[data-alt],[data-theme],[data-tile-style],[data-seg] button,[data-tog],[data-reset],[data-opendata],[data-fv],[data-vw],[data-win],[data-dlpause],[data-dlcancel],[data-pickdir],[data-opendir],[data-resetdir],[data-share],[data-selfupd],[data-chkupd],[data-report],[data-pm],[data-acolor],[data-accrem],[data-setpw],[data-delacc],#sbAdd,#profile');
   if (!el) return;
   const d = el.dataset;
   if (d.win) { host.send({ t: d.win }); return; }
@@ -1993,6 +2040,7 @@ document.addEventListener('click', e => {
   if (el.id === 'auRem') { el.classList.toggle('on'); return; }
   if (!S) return;
   if (d.play || d.quick) { e.stopPropagation(); primary(d.play || d.quick, el); return; }
+  if (el.id === 'sbDc') { openDiscord(); return; }
   if (el.id === 'sbAdd' || d.add) { openCatalog(); return; }
   if (d.own) { closeModals(); setTimeout(() => editGame(null), 120); return; }
   if (d.catinfo) { closeModals(); go('game', d.catinfo); return; }
@@ -2136,7 +2184,8 @@ function buildChrome() {
   $('[data-wm1]').textContent = (parts[0] || APP_NAME).toUpperCase();
   $('[data-wm2]').textContent = parts.slice(1).join(' ') || 'Launcher';
   $$('#nav button').forEach(b => { const n = NAV.find(x => x[0] === b.dataset.go); const em = $('em', b); b.innerHTML = icon(n[1]) + '<span>' + n[2] + '</span>'; if (em) b.appendChild(em); b.title = n[2]; });
-  $('#sbAdd').innerHTML = icon('plus') + '<span>Spiel hinzufügen</span>';
+  paintDc();
+$('#sbAdd').innerHTML = icon('plus') + '<span>Spiel hinzufügen</span>';
   $('[data-win="min"]').innerHTML = icon('min');
   $('[data-win="close"]').innerHTML = icon('x');
   setMaxIcon(document.body.classList.contains('maxed'));
