@@ -967,3 +967,15 @@ body.anim-off .hero .stage, body.anim-off .hero .hc { transform: none; }
 .sb-upd[data-st="ready"] button:hover { background: #2fd46b; }
 .sb-upd[data-st="restart"] .ic { animation: spin 1.2s linear infinite; }
 @keyframes suPulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(34, 197, 94, .55); } 50% { box-shadow: 0 0 0 7px rgba(34, 197, 94, 0); } }
+/* Fehlerbericht: Fehler hochladen -> Code + Discord */
+.er .er-msg { width: 100%; max-width: none; padding: 10px 14px; border-radius: 12px; background: color-mix(in srgb, #f59e0b 8%, var(--s2)); color: var(--ink); font-size: 13.5px; white-space: pre-wrap; word-break: break-word; text-align: left; max-height: 140px; overflow: auto; }
+.er .er-note { width: 100%; min-height: 64px; resize: vertical; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line, rgba(255,255,255,.08)); background: var(--s2); color: var(--ink); font: inherit; font-size: 13.5px; }
+.er .er-note:focus { outline: none; border-color: var(--acc); }
+.er .er-hint { font-size: 12.5px; }
+.er .btn .spin { width: 16px; height: 16px; margin-right: 8px; }
+.er-code { display: flex; align-items: center; gap: 12px; padding: 10px 12px 10px 18px; border-radius: 14px; background: var(--s2); border: 1px dashed color-mix(in srgb, var(--acc) 60%, transparent); }
+.er-code b { font-size: 28px; font-weight: 800; letter-spacing: .12em; color: var(--acc); font-variant-numeric: tabular-nums; user-select: all; }
+.er-dc a { display: inline-block; margin: 2px 0 6px; color: var(--acc); font-weight: 700; text-decoration: none; font-size: 14px; }
+.er-dc a:hover { text-decoration: underline; }
+.er-dc ol { margin: 4px 0 0; padding-left: 20px; line-height: 1.6; }
+.er-dc ol b { display: inline; color: var(--ink); font-size: inherit; text-transform: none; letter-spacing: 0; margin: 0; }

@@ -49,6 +49,14 @@ let UPD_URL = '';      // Adresse der Update-Liste (data.js UPDATE_URL oder --up
 let ONLINE = null;     // Update-Liste: { launcher: { version, base, files: [{p,s,h}], notes }, games: { id: { ver, url, size, sha256 } } }
 let ONLINE_AT = 0;     // wann zuletzt nachgeschaut
 let ONLINE_DONE = false; // erste Antwort da (oder Fehler) – erst dann starten die ersten Downloads
+
+/* Fehlerberichte: Discord-Einladung + Adresse fuer Berichte (kommt aus updates.json "support", sonst diese Werte) */
+const SUPPORT_DEF = { discord: 'https://discord.gg/jTUvEry3NE', report: 'https://discord.com/api/webhooks/1584666144374128911/HZuHwRSrlTHRH-hd1gkbKdLphAhgJYwTToLoHjtv_oUp4Hy9ZJdszwcr-SVO1u06693_' };  // Ersatz, falls updates.json nicht ladbar ist (dort steht der aktuelle Stand)
+/* Kurzes Protokoll der letzten Ereignisse (nur im Speicher) – kommt in den Fehlerbericht */
+const TLOG = [];
+function tlog(s) { TLOG.push(new Date().toTimeString().slice(0, 8) + ' ' + String(s).slice(0, 400)); if (TLOG.length > 120) TLOG.splice(0, TLOG.length - 120); }
+window.addEventListener('error', e => tlog('JS-Fehler: ' + (e.message || '') + ' @' + String(e.filename || '').split('/').pop() + ':' + (e.lineno || '')));
+window.addEventListener('unhandledrejection', e => tlog('JS-Promise-Fehler: ' + String((e.reason && (e.reason.message || e.reason)) || '')));
 let SELF = null;       // Launcher-Update: { phase: 'down' | 'ready', done, total }
 let selfToldFor = '';  // fuer welche Version schon Bescheid gegeben wurde
 
@@ -591,6 +599,7 @@ function play(g, alt) {
   if (!builtin(g) && EXIST[path] === false) { toast('Spieldatei nicht gefunden', 'Wähle die Exe neu aus.', 'warn', true); editGame(g); return; }
   RUN[g.id] = 'start';
   updateRunUI();
+  tlog('Spiel starten: ' + g.id + (alt ? ' (alte Version)' : ''));
   toast(g.name + ' startet …', 'Viel Spaß beim Zocken!', 'play');
   if (host.ok) host.send({ t: 'launch', id: g.id, path, args: alt ? (alt.args || '') : (g.args || '') });
   else setTimeout(() => onHost({ t: 'launched', id: g.id, tracked: true }), 400);
@@ -622,6 +631,7 @@ function primary(id, el) {
 /* ================= Downloads ================= */
 function startDownload(id, fromEl, quiet, betaOk) {
   const b = catalog(id); if (!b) return;
+  tlog('Download/Update angefragt: ' + id + (SCAN[id] && SCAN[id].inst ? ' (installiert: ' + (SCAN[id].instSig || '?') + ')' : ' (neu)'));
   // Beta: erst fragen (nur bei einer neuen Installation, nicht bei Updates oder wenn es schon laedt)
   if (b.beta && !betaOk && !(DL.cur && DL.cur.id === id) && DL.q.indexOf(id) < 0 && !(SCAN[id] && SCAN[id].inst)) {
     if (isSoon(id)) { if (!quiet) toast('Bald verfügbar', b.name + ' ist noch in Arbeit. Die Beta kommt bald – schau später wieder vorbei!', 'clock'); return; }
@@ -812,12 +822,18 @@ function paintSelfModal() {
       '<p>Der Launcher geht gleich kurz zu und mit der neuen Version wieder auf.</p>';
     else h = '<div class="su-ic bad">' + icon('warn') + '</div><h2>Update hat nicht geklappt</h2>' +
       '<p>' + esc(selfFailMsg) + '</p><p>Prüf dein Internet und versuch es nochmal. Dein Launcher funktioniert ganz normal weiter.</p>' +
-      '<div class="su-acts"><button class="btn btn-ghost" data-close>Schließen</button><button class="btn btn-play" data-suretry>' + icon('refresh') + 'Nochmal versuchen</button></div>';
+      '<div class="su-acts"><button class="btn btn-ghost" data-sureport>' + icon('upload') + 'Fehler melden</button><button class="btn btn-play" data-suretry>' + icon('refresh') + 'Nochmal versuchen</button></div>';
     box.innerHTML = h;
     selfModal.bg.classList.toggle('su-lock', st === 'restart');
     $$('[data-close]', box).forEach(b => b.onclick = () => { selfModal && selfModal.close(); selfModal = null; if (st === 'fail') selfFailMsg = ''; });
     const r = $('[data-surestart]', box); if (r) r.onclick = () => restartLauncher();
     const t = $('[data-suretry]', box); if (t) t.onclick = () => { selfFailMsg = ''; startSelfUpdate(); };
+    const rp = $('[data-sureport]', box);
+    if (rp) rp.onclick = () => {
+      const msg = selfFailMsg, to2 = to;
+      selfModal && selfModal.close(); selfModal = null; selfFailMsg = '';
+      errorReport({ titel: 'Launcher-Update hat nicht geklappt', text: msg, aktion: 'Launcher-Update ' + VERSION + ' → ' + to2 });
+    };
   }
   if (st === 'down') {
     $('.su-bar i', box).style.width = pct + '%';
@@ -859,6 +875,8 @@ function paintSbUpd() {
 function onHost(m) {
   if (!m || !m.t) return;
   if (m.rid && host.wait[m.rid]) { const f = host.wait[m.rid]; delete host.wait[m.rid]; f(m); return; }
+  if (m.t === 'dl') { if (DL.cur && DL.cur.id === m.id && DL.cur.phase !== m.phase) tlog('dl ' + m.id + ' Phase ' + m.phase); }
+  else if (!/^(selfProg|shareProg|init|checked|win)$/.test(m.t)) tlog('host ' + m.t + (m.id ? ' ' + m.id : '') + (m.msg ? ': ' + m.msg : ''));
   const g = m.id ? gameById(m.id) : null;
   switch (m.t) {
     case 'init':
@@ -891,7 +909,7 @@ function onHost(m) {
     case 'launchFail':
       if (m.id) delete RUN[m.id];
       updateRunUI();
-      toast('Start fehlgeschlagen', m.msg || '', 'warn', true);
+      errorReport({ titel: 'Spiel startet nicht', text: m.msg, aktion: 'Spiel starten', spielId: m.id });
       break;
     case 'already': break;
     case 'checked':
@@ -926,12 +944,14 @@ function onHost(m) {
       pump(); refreshSoft();
       break;
     }
-    case 'dlFail':
+    case 'dlFail': {
       if (DL.cur && DL.cur.id === m.id) DL.cur = null;
-      toast('Download fehlgeschlagen', m.msg || '', 'warn', true);
+      const upd = !!(SCAN[m.id] && SCAN[m.id].inst);
+      errorReport({ titel: upd ? 'Update fehlgeschlagen' : 'Download fehlgeschlagen', text: m.msg, aktion: upd ? 'Update installieren' : 'Spiel herunterladen', spielId: m.id });
       if (TEST) host.send({ t: 'log', msg: 'dlFail ' + m.id + ' ' + m.msg });
       pump(); refreshSoft();
       break;
+    }
     case 'dlCanceled':
       if (DL.cur && DL.cur.id === m.id) DL.cur = null;
       toast('Download abgebrochen', (catalog(m.id) || {}).name || '', 'x');
@@ -943,7 +963,7 @@ function onHost(m) {
       refreshSoft();
       break;
     case 'uninstallFail':
-      toast('Deinstallieren nicht möglich', m.msg || '', 'warn', true);
+      errorReport({ titel: 'Deinstallieren nicht möglich', text: m.msg, aktion: 'Spiel deinstallieren', spielId: m.id });
       break;
     case 'shareProg':
       SHARE = { done: m.done, total: m.total }; paintShare();
@@ -972,13 +992,13 @@ function onHost(m) {
       break;
     case 'shareFail':
       SHARE = null; paintShare();
-      toast('ZIP konnte nicht erstellt werden', m.msg || '', 'warn', true);
+      errorReport({ titel: 'ZIP konnte nicht erstellt werden', text: m.msg, aktion: 'ZIP für Freunde erstellen' });
       break;
     case 'win':
       document.body.classList.toggle('maxed', !!m.max); setMaxIcon(!!m.max);
       break;
     case 'error':
-      toast('Fehler', m.msg || '', 'warn', true);
+      errorReport({ titel: 'Da ist was schiefgelaufen', text: m.msg, aktion: 'Launcher' });
       break;
   }
 }
@@ -1549,6 +1569,7 @@ function renderSettings(p) {
     '<div class="share-row"><button class="btn btn-play" data-share="1" style="text-transform:none;letter-spacing:.02em">' + icon('share') + 'ZIP für Freunde erstellen</button><div class="share-prog" id="shareProg"><div class="dbar"><i></i></div><span></span></div></div></div>';
   h += '<div class="set-card rv" style="--i:8"><div class="about"><span class="logo-mark" data-logo></span><div style="flex:1"><b>' + esc(APP_NAME.toUpperCase()) + '</b><span>Version ' + esc(VERSION) + ' · Dein eigener Spiele-Launcher</span></div>' +
     (UPD_URL ? '<button class="btn btn-ghost btn-sm" data-chkupd="1">' + icon('refresh') + 'Nach Updates suchen</button>' : '') +
+    '<button class="btn btn-ghost btn-sm" data-report="1">' + icon('upload') + 'Problem melden</button>' +
     '<button class="btn btn-ghost btn-sm" data-opendata="1">' + icon('folder') + 'Daten-Ordner</button><button class="btn btn-ghost btn-sm btn-danger" data-reset="1">' + icon('replay') + 'Design zurücksetzen</button></div></div>';
   h += '</div>';
   p.innerHTML = h;
@@ -1857,6 +1878,95 @@ function deleteAccount() {
   });
 }
 
+/* ================= Fehlerberichte ================= */
+/* Fehler-Fenster mit "Fehler hochladen". Danach: kurzer Code + Discord-Link. Mit dem Code findet der Support den Bericht. */
+function supportInfo() {
+  const s = (ONLINE && ONLINE.support) || {};
+  return { discord: s.discord || SUPPORT_DEF.discord, report: s.report || SUPPORT_DEF.report };
+}
+function newErrCode() {
+  const A = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ', r = new Uint32Array(5);
+  crypto.getRandomValues(r);
+  let s = '';
+  for (const x of r) s += A[x % A.length];
+  return 'TL-' + s;
+}
+function copyText(s) {
+  const fallback = () => {
+    const ta = document.createElement('textarea');
+    ta.value = s; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); } catch (e) { /* egal */ }
+    ta.remove();
+  };
+  try { return navigator.clipboard.writeText(s).catch(fallback); } catch (e) { fallback(); return Promise.resolve(); }
+}
+function errorReport(o) {
+  o = Object.assign({ titel: 'Fehler', text: '', aktion: '', spielId: null }, o);
+  tlog('Fehlerfenster: ' + o.titel + ' – ' + (o.text || ''));
+  if (TEST) host.send({ t: 'log', msg: 'errorReport ' + o.titel + ' | ' + o.aktion });
+  const b = o.spielId ? catalog(o.spielId) : null;
+  modal('<div class="su er">' +
+    '<div class="su-ic bad">' + icon('warn') + '</div><h2>' + esc(o.titel) + '</h2>' +
+    (b ? '<div class="su-ver">' + esc(b.name) + '</div>' : '') +
+    '<p class="er-msg">' + esc(o.text || 'Unbekannter Fehler.') + '</p>' +
+    '<textarea class="er-note" maxlength="600" placeholder="Was hast du gemacht, als es passiert ist? (optional)"></textarea>' +
+    '<p class="er-hint">Lad den Fehler hoch – du bekommst einen Code, mit dem wir genau sehen, was passiert ist. ' +
+    'Gesendet werden nur technische Infos (Version, Fehlermeldung, Protokoll), keine Passwörter und keine Namen.</p>' +
+    '<div class="su-acts"><button class="btn btn-ghost" data-close>Schließen</button>' +
+    '<button class="btn btn-play" data-erup>' + icon('upload') + 'Fehler hochladen</button></div></div>',
+  (bg) => { $('[data-erup]', bg).onclick = () => uploadErr(bg, o); }, 'small su-modal');
+}
+async function uploadErr(bg, o) {
+  const btn = $('[data-erup]', bg);
+  if (!btn || btn.disabled) return;
+  const sup = supportInfo();
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spin"></span>Wird hochgeladen …';
+  const code = newErrCode();
+  const b = o.spielId ? catalog(o.spielId) : null;
+  const sc = o.spielId ? SCAN[o.spielId] : null;
+  const og = o.spielId && ONLINE && ONLINE.games ? ONLINE.games[o.spielId] : null;
+  const data = {
+    code, zeit: new Date().toISOString(), launcher: VERSION, aktion: o.aktion, titel: o.titel, fehler: o.text || '',
+    notiz: (($('.er-note', bg) || {}).value || '').trim().slice(0, 600),
+    spielId: o.spielId || null, spielName: b ? b.name : null,
+    spielInstalliert: sc ? { installiert: !!sc.inst, version: sc.instSig || null, groesse: sc.instSize || null } : null,
+    spielOnline: og ? { version: og.ver || null, groesse: og.size || og.bytes || null } : null,
+    installOrdner: installRoot(),
+    updateListe: ONLINE ? { launcher: ONLINE.launcher && ONLINE.launcher.version, geholt: ONLINE_AT ? new Date(ONLINE_AT).toISOString() : null } : 'nicht geladen',
+    download: DL.cur ? { id: DL.cur.id, phase: DL.cur.phase, done: DL.cur.done, total: DL.cur.total } : null,
+    fenster: innerWidth + 'x' + innerHeight,
+    ereignisse: TLOG.slice(-80)
+  };
+  let r = null;
+  if (!sup.report) r = { ok: false, msg: 'Fehlerberichte sind gerade nicht erreichbar. Prüf dein Internet und versuch es gleich nochmal.' };
+  else if (!host.ok) r = { ok: false, msg: 'Geht nur im Launcher.' };
+  else { try { r = await host.ask({ t: 'report', url: sup.report, code, data: JSON.stringify(data) }); } catch (e) { r = { ok: false, msg: String(e) }; } }
+  if (!bg.isConnected) return;
+  if (!r || !r.ok) {
+    btn.disabled = false;
+    btn.innerHTML = icon('refresh') + 'Nochmal versuchen';
+    toast('Hochladen hat nicht geklappt', (r && r.msg) || '', 'warn', true);
+    return;
+  }
+  tlog('Fehlerbericht hochgeladen: ' + code);
+  if (TEST) host.send({ t: 'log', msg: 'reportCode ' + code });
+  const box = $('.er', bg);
+  box.innerHTML = '<div class="su-ic ok">' + icon('check') + '</div><h2>Fehler hochgeladen!</h2>' +
+    '<p>Dein Fehler-Code:</p>' +
+    '<div class="er-code"><b>' + code + '</b><button class="btn btn-ghost btn-sm" data-ercopy>' + icon('copy') + 'Kopieren</button></div>' +
+    '<div class="su-notes er-dc"><b>Bitte melde dich in unserem Discord</b>' +
+    (sup.discord ? '<a href="#" data-erdc>' + esc(sup.discord.replace(/^https:\/\//, '')) + '</a>' : '') +
+    '<ol><li>Discord beitreten</li><li>In <b>#ticket-erstellen</b> auf <b>„Ticket erstellen“</b> klicken</li><li>Den Code <b>' + code + '</b> ins Ticket schreiben</li></ol></div>' +
+    '<div class="su-acts"><button class="btn btn-ghost" data-close>Schließen</button>' +
+    (sup.discord ? '<button class="btn btn-play" data-erdc>' + icon('chat') + 'Discord öffnen</button>' : '') + '</div>';
+  $$('[data-close]', box).forEach(x => x.onclick = bg._close);
+  $$('[data-erdc]', box).forEach(x => x.onclick = e => { e.preventDefault(); host.send({ t: 'openUrl', url: sup.discord }); });
+  $('[data-ercopy]', box).onclick = () => copyText(code).then(() => toast('Code kopiert', code, 'copy'));
+  copyText(code);
+}
+
 /* ================= Toasts ================= */
 function toast(title, sub, ic, err) {
   const t = document.createElement('div');
@@ -1871,7 +1981,7 @@ function toast(title, sub, ic, err) {
 
 /* ================= Klicks (eine zentrale Stelle) ================= */
 document.addEventListener('click', e => {
-  const el = e.target.closest('[data-au],[data-aulogin],[data-auc],[data-aupick],#auRem,[data-play],[data-quick],[data-open],[data-go],[data-add],[data-own],[data-catinfo],[data-fav],[data-edit],[data-remove],[data-uninst],[data-update],[data-playold],[data-folder],[data-trailer],[data-pick],[data-back],[data-shot],[data-alt],[data-theme],[data-tile-style],[data-seg] button,[data-tog],[data-reset],[data-opendata],[data-fv],[data-vw],[data-win],[data-dlpause],[data-dlcancel],[data-pickdir],[data-opendir],[data-resetdir],[data-share],[data-selfupd],[data-chkupd],[data-pm],[data-acolor],[data-accrem],[data-setpw],[data-delacc],#sbAdd,#profile');
+  const el = e.target.closest('[data-au],[data-aulogin],[data-auc],[data-aupick],#auRem,[data-play],[data-quick],[data-open],[data-go],[data-add],[data-own],[data-catinfo],[data-fav],[data-edit],[data-remove],[data-uninst],[data-update],[data-playold],[data-folder],[data-trailer],[data-pick],[data-back],[data-shot],[data-alt],[data-theme],[data-tile-style],[data-seg] button,[data-tog],[data-reset],[data-opendata],[data-fv],[data-vw],[data-win],[data-dlpause],[data-dlcancel],[data-pickdir],[data-opendir],[data-resetdir],[data-share],[data-selfupd],[data-chkupd],[data-report],[data-pm],[data-acolor],[data-accrem],[data-setpw],[data-delacc],#sbAdd,#profile');
   if (!el) return;
   const d = el.dataset;
   if (d.win) { host.send({ t: d.win }); return; }
@@ -1896,6 +2006,7 @@ document.addEventListener('click', e => {
   if (d.playold) { play(gameById(d.playold)); return; }
   if (d.selfupd) { startSelfUpdate(); return; }
   if (d.chkupd) { checkOnline(true); return; }
+  if (d.report) { errorReport({ titel: 'Problem melden', text: 'Du hast selbst ein Problem gemeldet. Schreib unten kurz, was passiert ist.', aktion: 'Problem melden (Einstellungen)' }); return; }
   if (d.remove) {
     const g = gameById(d.remove);
     const inst = builtin(g) && SCAN[g.id] && SCAN[g.id].inst;
