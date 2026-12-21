@@ -758,18 +758,84 @@ function tellSelf() {
   return true;
 }
 function startSelfUpdate() {
-  if (!selfAvail() || (SELF && SELF.phase === 'down')) return;
+  if (SELF && SELF.phase === 'down') { openSelfModal(); return; }   // laeuft schon: Fenster mit Fortschritt zeigen
   if (SELF && SELF.phase === 'ready') { restartLauncher(); return; }
+  if (!selfAvail()) return;
+  selfFailMsg = '';
   stopTrailers();
   const l = ONLINE.launcher;
   let base = l.base; try { base = new URL(l.base, UPD_URL).href; } catch (e) { }
-  SELF = { phase: 'down', done: 0, total: l.files.reduce((a, f) => a + (f.s || 0), 0) };
+  SELF = { phase: 'down', done: 0, total: l.files.reduce((a, f) => a + (f.s || 0), 0), to: l.version, notes: l.notes || '' };
   host.send({ t: 'selfUpdate', base, items: l.files });
   paintSbUpd();
+  openSelfModal();
 }
 function restartLauncher() {
   if (Object.keys(RUN).length) { toast('Erst das Spiel beenden', 'Der Launcher startet neu, sobald kein Spiel mehr läuft – sonst geht die Spielzeit verloren.', 'warn', true); return; }
-  host.send({ t: 'restart' });
+  if (SELF) SELF.restarting = true;
+  paintSbUpd(); openSelfModal();
+  // merken, damit der neue Launcher nach dem Start "Update fertig" sagen kann – sofort speichern, gleich ist das Fenster zu
+  if (SELF && SELF.to) { ROOT.selfDone = { from: VERSION, to: SELF.to, notes: SELF.notes || '' }; clearTimeout(saveT); if (host.ok) host.send({ t: 'save', data: JSON.stringify(ROOT) }); }
+  setTimeout(() => host.send({ t: 'restart' }), TEST ? 0 : 900);   // kurz "Startet neu …" zeigen
+  setTimeout(() => { if (SELF && SELF.restarting) { SELF.restarting = false; paintSbUpd(); paintSelfModal(); } }, 12000);  // falls der Neustart nicht klappt
+}
+
+/* Grosses Fenster fuers Launcher-Update (Leon 21.12.2026: man soll sehen, dass was passiert, und "Fertig – jetzt neu starten").
+   Zustaende: down (laedt, mit Balken) · ready (fertig, Knopf "Jetzt neu starten") · restarting · fail */
+let selfModal = null;
+let selfFailMsg = '';
+function openSelfModal() {
+  if (selfModal && selfModal.bg.isConnected && !selfModal.bg.classList.contains('out')) { paintSelfModal(); return; }
+  modal('<div class="su"></div>', (bg, close) => { selfModal = { bg, close, st: '' }; }, 'small su-modal');
+  paintSelfModal();
+}
+function paintSelfModal() {
+  if (!selfModal || !selfModal.bg.isConnected) { selfModal = null; return; }
+  const box = $('.su', selfModal.bg);
+  const st = selfFailMsg ? 'fail' : !SELF ? 'none' : SELF.restarting ? 'restart' : SELF.phase;
+  if (st === 'none') { selfModal.close(); selfModal = null; return; }
+  const to = (SELF && SELF.to) || (ONLINE && ONLINE.launcher && ONLINE.launcher.version) || '';
+  const pct = SELF && SELF.phase === 'down' && SELF.total ? Math.min(100, Math.floor(100 * SELF.done / SELF.total)) : 0;
+  if (selfModal.st !== st) {
+    selfModal.st = st;
+    const notes = SELF && SELF.notes ? '<div class="su-notes"><b>Neu in ' + esc(to) + '</b>' + esc(SELF.notes) + '</div>' : '';
+    const ver = '<div class="su-ver">Version ' + esc(VERSION) + ' ' + icon('chevR') + ' <b>' + esc(to) + '</b></div>';
+    let h = '';
+    if (st === 'down') h = '<div class="su-ic spin">' + icon('refresh') + '</div><h2>Launcher wird aktualisiert …</h2>' + ver +
+      '<div class="su-bar"><i></i></div><div class="su-pct"><b class="n">0 %</b><span class="mb"></span></div>' +
+      '<p>Du kannst den Launcher währenddessen ganz normal weiter benutzen.</p>' +
+      '<div class="su-acts"><button class="btn btn-ghost" data-close>Im Hintergrund weiter</button></div>';
+    else if (st === 'ready') h = '<div class="su-ic ok">' + icon('check') + '</div><h2>Fertig! Jetzt neu starten</h2>' + ver +
+      '<p>Das Update ist geladen. Klick auf <b>„Jetzt neu starten“</b> – der Launcher geht kurz zu und gleich wieder auf. Deine Konten und Spiele bleiben.</p>' + notes +
+      '<div class="su-acts"><button class="btn btn-ghost" data-close>Später</button><button class="btn btn-play" data-surestart>' + icon('replay') + 'Jetzt neu starten</button></div>';
+    else if (st === 'restart') h = '<div class="su-ic spin">' + icon('replay') + '</div><h2>Startet neu …</h2>' + ver +
+      '<p>Der Launcher geht gleich kurz zu und mit der neuen Version wieder auf.</p>';
+    else h = '<div class="su-ic bad">' + icon('warn') + '</div><h2>Update hat nicht geklappt</h2>' +
+      '<p>' + esc(selfFailMsg) + '</p><p>Prüf dein Internet und versuch es nochmal. Dein Launcher funktioniert ganz normal weiter.</p>' +
+      '<div class="su-acts"><button class="btn btn-ghost" data-close>Schließen</button><button class="btn btn-play" data-suretry>' + icon('refresh') + 'Nochmal versuchen</button></div>';
+    box.innerHTML = h;
+    selfModal.bg.classList.toggle('su-lock', st === 'restart');
+    $$('[data-close]', box).forEach(b => b.onclick = () => { selfModal && selfModal.close(); selfModal = null; if (st === 'fail') selfFailMsg = ''; });
+    const r = $('[data-surestart]', box); if (r) r.onclick = () => restartLauncher();
+    const t = $('[data-suretry]', box); if (t) t.onclick = () => { selfFailMsg = ''; startSelfUpdate(); };
+  }
+  if (st === 'down') {
+    $('.su-bar i', box).style.width = pct + '%';
+    $('.su-pct .n', box).textContent = pct + ' %';
+    $('.su-pct .mb', box).textContent = SELF.total ? (SELF.done ? fmtSize(SELF.done) : '0 MB') + ' von ' + fmtSize(SELF.total) : '';
+  }
+}
+/* Nach dem Neustart: einmal deutlich sagen, dass das Update geklappt hat */
+function tellUpdated() {
+  const u = ROOT.selfDone; if (!u) return;
+  delete ROOT.selfDone; save();
+  if (u.to !== VERSION) { toast('Update noch nicht aktiv', 'Der Launcher läuft noch mit Version ' + VERSION + '. Klick unten links nochmal auf „Launcher-Update“.', 'warn', true); return; }
+  modal('<div class="su"><div class="su-ic ok">' + icon('check') + '</div><h2>Update fertig!</h2>' +
+    '<div class="su-ver">Du hast jetzt <b>Titan Launcher ' + esc(VERSION) + '</b></div>' +
+    (u.notes ? '<div class="su-notes"><b>Neu</b>' + esc(u.notes) + '</div>' : '') +
+    '<div class="su-acts"><button class="btn btn-play" data-close>Weiter</button></div></div>', null, 'small su-modal');
+  burst();
+  if (TEST) host.send({ t: 'log', msg: 'updated ' + u.from + ' -> ' + VERSION });
 }
 function paintSbUpd() {
   const el = $('#sbUpd'); if (!el) return;
@@ -778,14 +844,15 @@ function paintSbUpd() {
   if (!on) return;
   const v = ONLINE && ONLINE.launcher ? ONLINE.launcher.version : '';
   const pct = SELF && SELF.phase === 'down' && SELF.total ? Math.floor(100 * SELF.done / SELF.total) : 0;
-  const t = !SELF ? 'Version ' + v + ' · Jetzt updaten' : SELF.phase === 'down' ? 'Wird geladen … ' + pct + ' %' : 'Fertig · Jetzt neu starten';
-  const st = SELF ? SELF.phase : 'avail';
+  const st = !SELF ? 'avail' : SELF.restarting ? 'restart' : SELF.phase;
+  const t = st === 'avail' ? 'Version ' + v + ' · Jetzt updaten' : st === 'down' ? 'Wird geladen … ' + pct + ' %' : st === 'restart' ? 'Startet neu …' : 'Klick: Jetzt neu starten';
   if (el.dataset.st !== st) {
     el.dataset.st = st;
-    el.innerHTML = '<button data-selfupd="1">' + icon(st === 'ready' ? 'replay' : 'refresh') + '<span class="t"><b>' + (st === 'ready' ? 'Update ist bereit' : 'Launcher-Update') + '</b><span class="p"></span></span></button><div class="bar"><i></i></div>';
+    el.innerHTML = '<button data-selfupd="1">' + icon(st === 'ready' || st === 'restart' ? 'replay' : 'refresh') + '<span class="t"><b>' + (st === 'ready' ? 'Fertig! Neu starten' : st === 'down' ? 'Update wird geladen' : 'Launcher-Update') + '</b><span class="p"></span></span></button><div class="bar"><i></i></div>';
   }
   $('.p', el).textContent = t;
-  $('.bar i', el).style.width = (st === 'ready' ? 100 : pct) + '%';
+  $('.bar i', el).style.width = (st === 'ready' || st === 'restart' ? 100 : pct) + '%';
+  paintSelfModal();
 }
 
 /* ================= Nachrichten vom Programm ================= */
@@ -886,14 +953,15 @@ function onHost(m) {
       break;
     case 'selfDone':
       if (!m.count) { SELF = null; ONLINE.launcher.version = VERSION; toast('Launcher ist schon aktuell', 'Version ' + VERSION, 'check'); paintSbUpd(); break; }
-      SELF = { phase: 'ready', done: 1, total: 1 }; paintSbUpd();
-      toast('Update ist bereit!', 'Unten links auf „Jetzt neu starten“ klicken – dauert nur zwei Sekunden.', 'check');
+      SELF = Object.assign({}, SELF, { phase: 'ready', done: 1, total: 1 });
+      paintSbUpd();
+      openSelfModal();   // auch wenn das Fenster zu war: deutlich zeigen "Fertig! Jetzt neu starten"
       if (TEST) host.send({ t: 'log', msg: 'selfDone ' + m.count + ' ' + m.bytes });
       burst();
       break;
     case 'selfFail':
-      SELF = null; paintSbUpd();
-      toast('Update fehlgeschlagen', m.msg || '', 'warn', true);
+      SELF = null; selfFailMsg = m.msg || 'Unbekannter Fehler.'; paintSbUpd();
+      openSelfModal();
       if (TEST) host.send({ t: 'log', msg: 'selfFail ' + m.msg });
       break;
     case 'shared':
@@ -1758,6 +1826,7 @@ function enterApp(acc, picks) {
   render();
   if (!scanned) scan(); else updateRunUI();
   if (!ONLINE_AT) checkOnline(false); else setTimeout(tellSelf, 1800);
+  if (ROOT.selfDone) setTimeout(tellUpdated, TEST ? 300 : 900);
   if (picks && picks.length) {
     const go2 = () => {
       picks = picks.filter(canGet);

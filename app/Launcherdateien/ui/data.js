@@ -197,6 +197,21 @@ const BUILTIN_GAMES = [
       { img: 'ue-5', cap: 'Nur einer fährt die letzte Runde.', sub: '' },
       { img: 'ue-1', cap: 'LAST RIDE', sub: 'Jetzt in deiner Bibliothek', end: true }
     ]
+  },
+  /* Leon (21.12.2026): Swing-Helden-Demo HIGHWIRE (HTML + Three.js im eigenen Fenster, braucht Internet fuer Three.js).
+     Quelle: Documents\Highwire (Highwire.html, exe\build-exe.ps1). Das richtige Spiel (Phase 2) kommt erst nach Leons "los". */
+  {
+    id: 'highwire', name: 'HIGHWIRE', beta: true, src: 'Highwire\\App\\Highwire', exe: 'Highwire.exe',
+    genre: 'Action / Open World', tags: ['Superheld', 'Swingen', 'Open World', 'Demo'], color: '#2ef2e0', coverStyle: 'dusk',
+    tagline: 'Port Halden braucht einen Helden.',
+    desc: 'Du bist Theo Marsh, 19, Student und Aushilfe in einer Fahrradwerkstatt – und heimlich HIGHWIRE. Schwing dich an Seilen durch Port Halden bei Sonnenuntergang, zieh dich mit Q blitzschnell an Kanten, lauf Wände hoch und stoppe drei Diebe am Hafen. Mit First- und Third-Person-Kamera (V). Spielbare Demo, das richtige Spiel kommt später.',
+    folder: 'highwire', poster: 'poster',
+    scenes: [
+      { img: 'ue-1', cap: 'HIGHWIRE', sub: 'Port Halden braucht einen Helden.' },
+      { img: 'ue-2', cap: 'Schwing dich durch die Stadt.', sub: 'In First oder Third Person' },
+      { img: 'ue-3', cap: 'Stopp die Diebe am Hafen.', sub: '' },
+      { img: 'ue-1', cap: 'HIGHWIRE', sub: 'Jetzt in deiner Bibliothek', end: true }
+    ]
   }
 ];
 /* Leon (19.12.2026): die alte HTML-Version "Night Circuit" ist raus (Eintraege werden beim Laden auch aus jeder Bibliothek
