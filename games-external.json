@@ -38,5 +38,13 @@
                           "sha256":  "20c7a287d74ee580421bff664b0ead8e46845d75c936fc391a5b4ac1fd6b955c",
                           "files":  35,
                           "bytes":  15091974
-                      }
+                      },
+    "highwire":  {
+                     "ver":  "3b68361f4659",
+                     "url":  "https://github.com/Fuffy50/titan-launcher/releases/download/spiele/highwire-3b68361f4659.zip",
+                     "size":  304060,
+                     "sha256":  "9af8c0a996d984533dc04ec85c3772b3a008d93d1ce3b91d906322a55923f2c0",
+                     "files":  5,
+                     "bytes":  1049428
+                 }
 }
