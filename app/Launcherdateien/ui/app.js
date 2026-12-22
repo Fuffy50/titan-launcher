@@ -142,6 +142,8 @@ function altList(g) {
   return s && s.inst ? (b.alt || []).map(a => ({ label: a.label, path: s.dir + '\\' + a.exe })) : [];
 }
 
+/* Wird das Spiel im Entwickler-Ordner gerade gepackt? (PACKING.flag oder ganz frische Dateien) -> kein Update anbieten */
+function devBusy(s) { return !!(s && s.src === 'dev' && s.busy); }
 /* Zustand eines Spiels: ready, update, running, starting, get (nicht installiert), queued, down, paused, unavail, missing, checking */
 function gstate(g) {
   if (!g) return 'none';
@@ -153,7 +155,7 @@ function gstate(g) {
   const s = SCAN[g.id];
   if (!s) return 'checking';
   if (!s.inst) return s.srcSig ? 'get' : 'unavail';
-  if (s.srcSig && s.instSig && s.srcSig !== s.instSig) return 'update';
+  if (s.srcSig && s.instSig && s.srcSig !== s.instSig && !devBusy(s)) return 'update';
   return 'ready';
 }
 
@@ -644,6 +646,12 @@ function startDownload(id, fromEl, quiet, betaOk) {
   addToLibrary(id);
   if ((DL.cur && DL.cur.id === id) || DL.q.indexOf(id) >= 0) { if (!quiet) { closeModals(); go('downloads'); } return; }
   const s = SCAN[id];
+  if (devBusy(s)) {
+    tlog('Entwickler-Ordner beschaeftigt, nicht installiert: ' + id + ' – ' + s.busy);
+    if (TEST) host.send({ t: 'log', msg: 'devBusy ' + id });
+    if (!quiet) toast(b.name + ' wird gerade neu gebaut', 'Das ' + (s.inst ? 'Update' : 'Spiel') + ' ist noch nicht fertig. Versuch es in ein paar Minuten nochmal.', 'clock');
+    updateRunUI(); return;
+  }
   if (s && s.inst && !(s.srcSig && s.instSig && s.srcSig !== s.instSig)) { updateRunUI(); return; }
   DL.q.push(id);
   const upd = s && s.inst;
@@ -746,7 +754,8 @@ function mergeOnline() {
   if (!ONLINE || !ONLINE.games) return;
   for (const id in ONLINE.games) {
     const o = ONLINE.games[id], s = SCAN[id];
-    if (!s || s.src === 'dev' || !o || !o.url || !o.ver) continue;
+    // Entwickler-Ordner geht vor – ausser er wird gerade gepackt und das Spiel ist noch gar nicht installiert: dann die Online-Version
+    if (!s || (s.src === 'dev' && !(s.busy && !s.inst)) || !o || !o.url || !o.ver) continue;
     let url = o.url; try { url = new URL(o.url, UPD_URL).href; } catch (e) { }
     s.src = 'online'; s.srcSig = 'online:' + o.ver; s.size = o.size || s.size;
     s.online = { url, ver: o.ver, size: o.size || 0, sha256: o.sha256 || '' };
@@ -977,6 +986,15 @@ function onHost(m) {
     case 'dlFail': {
       if (DL.cur && DL.cur.id === m.id) DL.cur = null;
       const upd = !!(SCAN[m.id] && SCAN[m.id].inst);
+      if (m.busy) {
+        // kein Fehler: Spiel wird gerade gepackt -> nur Hinweis, Update kommt spaeter
+        tlog('Installieren verschoben (wird gerade gebaut): ' + m.id);
+        if (SCAN[m.id]) SCAN[m.id].busy = m.msg;
+        toast(((catalog(m.id) || {}).name || m.id) + ' wird gerade neu gebaut', m.msg, 'clock');
+        if (TEST) host.send({ t: 'log', msg: 'dlBusy ' + m.id });
+        pump(); refreshSoft();
+        break;
+      }
       errorReport({ titel: upd ? 'Update fehlgeschlagen' : 'Download fehlgeschlagen', text: m.msg, aktion: upd ? 'Update installieren' : 'Spiel herunterladen', spielId: m.id });
       if (TEST) host.send({ t: 'log', msg: 'dlFail ' + m.id + ' ' + m.msg });
       pump(); refreshSoft();
