@@ -287,6 +287,23 @@ const BUILTIN_GAMES = [
       { img: 'ue-3', cap: 'Stopp die Diebe am Hafen.', sub: '' },
       { img: 'ue-1', cap: 'HIGHWIRE', sub: 'Jetzt in deiner Bibliothek', end: true }
     ]
+  },
+  /* Wunsch (22.12.2026): Mountainbike-Demo. "BikeGame Demo" ist nur der Arbeitstitel, der echte Name kommt spaeter. Dann nur name, Texte und Cover
+     aendern, die id bleibt (sonst verlieren alle Spielzeit und Installation). Quelle: Documents\Unreal Projects\BikeGame. */
+  {
+    id: 'bike-game', name: 'BikeGame Demo', beta: true, src: 'Unreal Projects\\BikeGame\\Build\\Windows', exe: 'BikeGame.exe',
+    genre: 'Sport', tags: ['Mountainbike', 'Tricks', 'Controller', 'Demo', 'Unreal Engine 5'], color: '#8bd450', coverStyle: 'dusk',
+    tagline: 'Riesige Sprünge. Cleane Tricks.',
+    desc: 'Mountainbike-Demo in Unreal Engine 5. Fahr zwei lange Lines voller riesiger Sprünge runter, bis zu 24 Meter weit. In der Luft hast du 8 Tricks: Whip, Backflip, Frontflip, Tabletop, 360, No-Hander, Superman und Can-Can. Am besten mit Controller, Tastatur und Maus gehen auch. Das ist eine frühe Demo: Ton und Menü fehlen noch, mit Esc beendest du das Spiel.',
+    folder: 'bikegame', poster: 'poster',
+    scenes: [
+      { img: 'ue-1', cap: 'BIKEGAME', sub: 'Riesige Sprünge. Cleane Tricks.' },
+      { img: 'ue-2', cap: 'Fahr auf den Absprung zu.', sub: 'Zwei Lines, bis zu 24 Meter weite Sprünge' },
+      { img: 'ue-3', cap: 'Zieh den Whip.', sub: '' },
+      { img: 'ue-4', cap: 'Leg das Bike flach.', sub: '8 Tricks in der Luft' },
+      { img: 'ue-5', cap: 'Oder mach einen Flip.', sub: '' },
+      { img: 'ue-1', cap: 'BIKEGAME DEMO', sub: 'Jetzt in deiner Bibliothek', end: true }
+    ]
   }
 ];
 /* Wunsch (19.12.2026): die alte HTML-Version "Night Circuit" ist raus (Eintraege werden beim Laden auch aus jeder Bibliothek
