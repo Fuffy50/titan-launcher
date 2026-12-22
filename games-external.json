@@ -40,18 +40,18 @@
                      "bytes":  1049428
                  },
     "bike-game":  {
-                      "ver":  "1edb0bea370e",
-                      "url":  "https://github.com/Fuffy50/titan-launcher/releases/download/spiele/bike-game-1edb0bea370e.zip",
-                      "size":  380429504,
-                      "sha256":  "869b608fed5e8103ab91508cd4904a37fdbfa197eca22f4fbeba4eddfadfdf63",
+                      "ver":  "5f5fe735ea48",
+                      "url":  "https://github.com/Fuffy50/titan-launcher/releases/download/spiele/bike-game-5f5fe735ea48.zip",
+                      "size":  381396568,
+                      "sha256":  "ac436f765656f19e050abd23752243145aba3b2d57293e0b7fe4de0399924f16",
                       "files":  27,
-                      "bytes":  534206197,
+                      "bytes":  535273847,
                       "man":  {
-                                  "url":  "https://github.com/Fuffy50/titan-launcher/releases/download/spiele/bike-game-1edb0bea370e.json",
-                                  "size":  185355,
-                                  "sha256":  "8c018f91fca14903ed09bc7b37c27820dd881ed50d26f5f5abc55f021b8fb847",
+                                  "url":  "https://github.com/Fuffy50/titan-launcher/releases/download/spiele/bike-game-5f5fe735ea48.json",
+                                  "size":  185113,
+                                  "sha256":  "722d9bf2781b228c8fc08a28eefb6f3d734a580f4799152f4b256c49e2a3df6b",
                                   "from":  {
-
+                                               "1edb0bea370e":  81030737
                                            }
                               }
                   }
