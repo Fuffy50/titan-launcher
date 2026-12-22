@@ -79,6 +79,7 @@ function normAccount(a) {
   a.games = a.games.filter(g => !(g && REMOVED_GAMES.indexOf(g.id) >= 0));  // alte, entfernte Spiele (data.js)
   a.games.forEach(g => { if (builtin(g)) { delete g.path; delete g.rel; delete g.autoPath; delete g.alt; } });
   a.games.forEach(g => { const b = builtin(g); if (b && b.was) ['name', 'tagline', 'desc'].forEach(k => { if (b.was.indexOf(g[k]) >= 0) g[k] = b[k]; }); });   // alte Original-Texte auffrischen, eigene Texte bleiben
+  a.games.forEach(g => { const b = builtin(g); if (b && b.was) g.tags = b.tags.slice(); });   // Schilder kann man nicht selbst aendern, also immer die aktuellen
   if (!a.color) a.color = AVATAR_COLORS[0];
   if (a.remember == null) a.remember = true;
   if (!a.name) a.name = 'Spieler';

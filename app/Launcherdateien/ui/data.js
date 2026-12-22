@@ -273,18 +273,21 @@ const BUILTIN_GAMES = [
       { img: 'ue-1', cap: 'LAST RIDE', sub: 'Jetzt in deiner Bibliothek', end: true }
     ]
   },
-  /* Wunsch (21.12.2026): Swing-Helden-Demo HIGHWIRE (HTML + Three.js im eigenen Fenster, braucht Internet fuer Three.js).
-     Quelle: Documents\Highwire (Highwire.html, exe\build-exe.ps1). Das richtige Spiel (Phase 2) kommt erst nach dem "los". */
+  /* Wunsch (22.12.2026): HIGHWIRE als richtiges Spiel in Unreal Engine 5 (vorher eine kleine Browser-Demo, gleiche id, damit Spielzeit und Update bleiben).
+     Quelle: Documents\Unreal Projects\Highwire. */
   {
-    id: 'highwire', name: 'HIGHWIRE', beta: true, src: 'Highwire\\App\\Highwire', exe: 'Highwire.exe',
-    genre: 'Action / Open World', tags: ['Superheld', 'Swingen', 'Open World', 'Demo'], color: '#2ef2e0', coverStyle: 'dusk',
+    id: 'highwire', name: 'HIGHWIRE', beta: true, src: 'Unreal Projects\\Highwire\\Build\\Windows', exe: 'Highwire.exe',
+    genre: 'Action / Open World', tags: ['Superheld', 'Swingen', 'Open World', 'Controller', 'Unreal Engine 5'], color: '#2ef2e0', coverStyle: 'dusk',
     tagline: 'Port Halden braucht einen Helden.',
-    desc: 'Du bist Theo Marsh, 19, Student und Aushilfe in einer Fahrradwerkstatt – und heimlich HIGHWIRE. Schwing dich an Seilen durch Port Halden bei Sonnenuntergang, zieh dich mit Q blitzschnell an Kanten, lauf Wände hoch und stoppe drei Diebe am Hafen. Mit First- und Third-Person-Kamera (V). Spielbare Demo, das richtige Spiel kommt später.',
+    desc: 'Zwei Helden, eine offene Stadt, gebaut in Unreal Engine 5. Theo schwingt als HIGHWIRE an Seilen durch die Straßenschluchten von Port Halden, Adrian fliegt als VANGUARD in seiner Rüstung und schießt Energiestrahlen. Dich erwarten 16 Hauptmissionen, 14 Nebenmissionen, Rennen, Zufallsereignisse und 5 Bosse. Neu: der KI-Skin-Designer. Du tippst oder sagst auf Deutsch oder Englisch, wie dein Held aussehen soll, und der Anzug wird daraus gebaut, komplett ohne Internet. Dazu zwei neue Anzüge und neue Animationen beim Laufen, Ducken, Rutschen und Landen. Spielbar mit Maus und Tastatur oder Controller. Das ist eine Beta, es wird noch weitergebaut.',
+    was: ['Du bist Theo Marsh, 19, Student und Aushilfe in einer Fahrradwerkstatt – und heimlich HIGHWIRE. Schwing dich an Seilen durch Port Halden bei Sonnenuntergang, zieh dich mit Q blitzschnell an Kanten, lauf Wände hoch und stoppe drei Diebe am Hafen. Mit First- und Third-Person-Kamera (V). Spielbare Demo, das richtige Spiel kommt später.'],   // frühere Original-Texte (Name, Kurztext oder Beschreibung): werden in den Bibliotheken durch die neuen ersetzt
     folder: 'highwire', poster: 'poster',
     scenes: [
       { img: 'ue-1', cap: 'HIGHWIRE', sub: 'Port Halden braucht einen Helden.' },
       { img: 'ue-2', cap: 'Schwing dich durch die Stadt.', sub: 'In First oder Third Person' },
-      { img: 'ue-3', cap: 'Stopp die Diebe am Hafen.', sub: '' },
+      { img: 'ue-3', cap: 'Sag, wie dein Anzug aussehen soll.', sub: 'Neu: der KI-Skin-Designer' },
+      { img: 'ue-4', cap: 'Stell dich SOVEREIGN.', sub: '16 Hauptmissionen und 5 Bosse' },
+      { img: 'ue-5', cap: 'Zwei Helden. Eine Stadt.', sub: 'Tag und Nacht, von Sonne bis Gewitter' },
       { img: 'ue-1', cap: 'HIGHWIRE', sub: 'Jetzt in deiner Bibliothek', end: true }
     ]
   },
