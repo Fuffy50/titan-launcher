@@ -294,14 +294,15 @@ const BUILTIN_GAMES = [
     id: 'bike-game', name: 'BikeGame Demo', beta: true, src: 'Unreal Projects\\BikeGame\\Build\\Windows', exe: 'BikeGame.exe',
     genre: 'Sport', tags: ['Mountainbike', 'Tricks', 'Controller', 'Demo', 'Unreal Engine 5'], color: '#8bd450', coverStyle: 'dusk',
     tagline: 'Riesige Sprünge. Cleane Tricks.',
-    desc: 'Mountainbike-Demo in Unreal Engine 5. Fahr zwei lange Lines voller riesiger Sprünge runter, bis zu 24 Meter weit. In der Luft hast du 8 Tricks: Whip, Backflip, Frontflip, Tabletop, 360, No-Hander, Superman und Can-Can. Am besten mit Controller, Tastatur und Maus gehen auch. Das ist eine frühe Demo: Ton und Menü fehlen noch, mit Esc beendest du das Spiel.',
+    desc: 'Mountainbike-Demo in Unreal Engine 5. Fahr zwei lange Lines voller riesiger Sprünge runter, bis zu 24 Meter weit. In der Luft hast du 8 Tricks: Whip, Backflip, Frontflip, Tabletop, 360, No-Hander, Superman und Can-Can. Neu in Version 0.2: ein echtes Downhill-Bike, bei dem Gabel und Dämpfer sichtbar federn, ein Fullface-Helm mit Brille, Sounds für Nabe, Reifen, Wind und Landungen und ein Menü mit Line-Wahl, Einstellungen und deinem Bestwert. Am besten mit Controller (Xbox, PlayStation oder Switch Pro), Tastatur geht auch. Das ist eine frühe Demo.',
+    was: ['Mountainbike-Demo in Unreal Engine 5. Fahr zwei lange Lines voller riesiger Sprünge runter, bis zu 24 Meter weit. In der Luft hast du 8 Tricks: Whip, Backflip, Frontflip, Tabletop, 360, No-Hander, Superman und Can-Can. Am besten mit Controller, Tastatur und Maus gehen auch. Das ist eine frühe Demo: Ton und Menü fehlen noch, mit Esc beendest du das Spiel.'],   // frühere Original-Texte (Name, Kurztext oder Beschreibung): werden in den Bibliotheken durch die neuen ersetzt
     folder: 'bikegame', poster: 'poster',
     scenes: [
       { img: 'ue-1', cap: 'BIKEGAME', sub: 'Riesige Sprünge. Cleane Tricks.' },
       { img: 'ue-2', cap: 'Fahr auf den Absprung zu.', sub: 'Zwei Lines, bis zu 24 Meter weite Sprünge' },
-      { img: 'ue-3', cap: 'Zieh den Whip.', sub: '' },
-      { img: 'ue-4', cap: 'Leg das Bike flach.', sub: '8 Tricks in der Luft' },
-      { img: 'ue-5', cap: 'Oder mach einen Flip.', sub: '' },
+      { img: 'ue-3', cap: 'Zieh den Whip.', sub: '8 Tricks in der Luft' },
+      { img: 'ue-4', cap: 'Neues Downhill-Bike.', sub: 'Gabel und Dämpfer federn sichtbar' },
+      { img: 'ue-5', cap: 'Knack deinen Bestwert.', sub: 'Neu: Menü, Einstellungen und Ergebnis' },
       { img: 'ue-1', cap: 'BIKEGAME DEMO', sub: 'Jetzt in deiner Bibliothek', end: true }
     ]
   }
