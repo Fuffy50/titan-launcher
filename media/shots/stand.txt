@@ -1,1 +1,1 @@
-2.8.1 fraglings,highwire,last-ride,night-circuit-ue,the-collector,the-collector-ue
+3.0 fraglings,highwire,last-ride,night-circuit-ue,the-collector,the-collector-ue
