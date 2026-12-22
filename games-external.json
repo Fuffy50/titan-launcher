@@ -48,20 +48,21 @@
                              }
                  },
     "bike-game":  {
-                      "ver":  "6d39eaa0f20d",
-                      "url":  "https://github.com/Fuffy50/titan-launcher/releases/download/spiele/bike-game-6d39eaa0f20d.zip",
-                      "size":  383647278,
-                      "sha256":  "e53a4c04ba1d7150566eb8710a2414c5d1cf7af309174e5a3e97d0b15fb5f65e",
+                      "ver":  "9484098c1628",
+                      "url":  "https://github.com/Fuffy50/titan-launcher/releases/download/spiele/bike-game-9484098c1628.zip",
+                      "size":  383632077,
+                      "sha256":  "fd186dd1fee4d19521022ab33e555bbbb4437dee78f69ccc7025a2e481d76905",
                       "files":  27,
-                      "bytes":  537943046,
+                      "bytes":  537945606,
                       "man":  {
-                                  "url":  "https://github.com/Fuffy50/titan-launcher/releases/download/spiele/bike-game-6d39eaa0f20d.json",
-                                  "size":  187086,
-                                  "sha256":  "d227ad1f826b529f9c6b4090bde2761bd79b254dd0c8d7a5aed6d280cbd86407",
+                                  "url":  "https://github.com/Fuffy50/titan-launcher/releases/download/spiele/bike-game-9484098c1628.json",
+                                  "size":  185639,
+                                  "sha256":  "716b70e6b8c94a255810d019f6552dea570eb7b7c195f31ba08669f36a41a7cc",
                                   "from":  {
-                                               "f702c601b529":  89243550,
-                                               "5f5fe735ea48":  89231550,
-                                               "1edb0bea370e":  92248616
+                                               "6d39eaa0f20d":  75864942,
+                                               "f702c601b529":  88976417,
+                                               "5f5fe735ea48":  89008701,
+                                               "1edb0bea370e":  92233415
                                            }
                               }
                   }
