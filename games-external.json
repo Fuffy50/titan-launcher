@@ -32,12 +32,20 @@
                       "bytes":  639949005
                   },
     "highwire":  {
-                     "ver":  "3b68361f4659",
-                     "url":  "https://github.com/Fuffy50/titan-launcher/releases/download/spiele/highwire-3b68361f4659.zip",
-                     "size":  304060,
-                     "sha256":  "9af8c0a996d984533dc04ec85c3772b3a008d93d1ce3b91d906322a55923f2c0",
-                     "files":  5,
-                     "bytes":  1049428
+                     "ver":  "37e45973191d",
+                     "url":  "https://github.com/Fuffy50/titan-launcher/releases/download/spiele/highwire-37e45973191d.zip",
+                     "size":  1231400393,
+                     "sha256":  "d06a9ada3db1fb0ea9b704dbb5cd68e55c56c8084b69b2e0d93ff0035126b917",
+                     "files":  428,
+                     "bytes":  1548676962,
+                     "man":  {
+                                 "url":  "https://github.com/Fuffy50/titan-launcher/releases/download/spiele/highwire-37e45973191d.json",
+                                 "size":  619453,
+                                 "sha256":  "d4936c1fd09cfe63f13f7a836fe0e60d863b4ffc294540f22ab0acfbe95f3195",
+                                 "from":  {
+
+                                          }
+                             }
                  },
     "bike-game":  {
                       "ver":  "f702c601b529",
