@@ -1,6 +1,6 @@
 /* Titan Launcher – Tokens: grosse Spiele (cost in data.js) schaltet man mit Tokens frei. Tokens gibt es furs Zocken, fuer Tagesaufgaben,
    Level und ueber Codes. Alles liegt im Konto unter S.tok und bleibt auf diesem PC. Wird vor app.js geladen.
-   S.tok = { have, got, spent, open: { spielId: zeit }, codes: [Pruefsumme] }
+   S.tok = { have, got, spent, open: { spielId: zeit }, codes: [Pruefsumme], paid: 1 (ab 3.1: in open steht nur, was wirklich freigeschaltet wurde) }
    Codes: updates.json "codes": [{ h: Pruefsumme, n: Tokens }]. Dort stehen nur langsame Pruefsummen (PBKDF2), nie die Codes selbst.
    Neue Codes: tools\codes.mjs. Ohne eigenen Server kann ein Code nur "einmal pro Konto" gelten, nicht "einmal auf der ganzen Welt". */
 'use strict';
@@ -8,21 +8,37 @@
 const TOK_START = 50, TOK_DAY = 150, TOK_QUEST = 15, TOK_LEVEL = 25;   // Startgeschenk, Hoechstzahl pro Tag furs Spielen, Aufgabe, Level
 
 function tokCost(id) { const b = catalog(id); return (b && b.cost) || 0; }
-function tokNew() { return { have: TOK_START, got: TOK_START, spent: 0, open: {}, codes: [] }; }
+function tokNew() { return { have: TOK_START, got: TOK_START, spent: 0, open: {}, codes: [], paid: 1 }; }
 /* Konten von vor 3.0: bisherige Spielzeit zaehlt mit (hoechstens 300) */
 function tokOf(a) {
   a = a || S; if (!a) return null;
   if (!a.tok || typeof a.tok !== 'object') {
     a.tok = tokNew();
     const n = Math.min(300, Math.floor((a.games || []).reduce((s, g) => s + (g.playSecs || 0), 0) / 60));
-    a.tok.have += n; a.tok.got += n;
+    a.tok.have += n; a.tok.got += n; a.tok.news = 1;
   }
   const t = a.tok, d = tokNew();
+  if (!t.paid) tokOnlyPaid(t);
   for (const k in d) if (t[k] == null) t[k] = k === 'have' || k === 'got' ? 0 : d[k];
-  // Wer ein Spiel schon in der Bibliothek hat, behaelt es – auch wenn es erst spaeter Tokens kostet
-  (a.games || []).forEach(g => { if (tokCost(g.id) && !t.open[g.id]) t.open[g.id] = Date.now(); });
   return t;
 }
+/* Konten aus 3.0: Dort waren Spiele aus der Bibliothek automatisch frei. Seit 3.1 gilt die Sperre fuer alle, nur wirklich bezahlte Spiele
+   bleiben offen. Welche das sind, sagt die Summe in spent (sie passt immer nur zu einer Auswahl). */
+function tokOnlyPaid(t) {
+  t.paid = 1; const ids = Object.keys(t.open || {}).filter(tokCost), spent = t.spent || 0;
+  for (let m = 0; m < 1 << ids.length; m++) {
+    const pick = ids.filter((x, i) => m >> i & 1); if (pick.reduce((s, id) => s + tokCost(id), 0) !== spent) continue;
+    const open = {}; pick.forEach(id => { open[id] = t.open[id]; }); t.open = open; t.news = 1; return;
+  }
+}
+/* Einmal Bescheid sagen, wenn Spiele aus der Bibliothek jetzt gesperrt sind */
+function tokNews() {
+  const t = tokOf(); if (!t.news) return; delete t.news; save();
+  const l = S.games.filter(g => tokLocked(g.id)).map(g => g.name); if (!l.length) return;
+  toast('Neu: Große Spiele kosten Tokens', l.join(', ') + (l.length === 1 ? ' ist' : ' sind') + ' jetzt gesperrt. Freischalten geht mit Tokens oder einem Code. Deine Spielstände bleiben da.', 'lock');
+}
+/* Gesperrt: Knopf wackelt, dann kommt das Fenster mit "Nee, geht nicht" */
+function tokNo(id, el) { if (el && el.isConnected) { shake(el); setTimeout(() => tokAsk(id), 260); } else tokAsk(id); }
 function tokLocked(id) { return !!(S && tokCost(id) && !tokOf().open[id]); }
 function tokAdd(a, n) { const t = tokOf(a); n = Math.max(0, Math.round(n)); t.have += n; t.got += n; save(); if (a === S) tokPaint(); return n; }
 /* Nach jeder Runde: 1 Token pro gespielter Minute (nur Spiele aus dem Katalog), zurueck kommt, wie viele es waren */
@@ -34,14 +50,14 @@ function tokPlayed(a, id, secs) {
   d.tok = (d.tok || 0) + due;
   return tokAdd(a, due);
 }
-function tokPaint() { if (!S) return; $$('[data-tokhave]').forEach(e => { e.textContent = tokOf().have; }); renderSidebar(); }
+function tokPaint() { if (!S) return; $$('[data-tokhave]').forEach(e => { e.textContent = tokOf().have; }); renderSidebar(); updateRunUI(); }
 const tokPill = n => '<span class="tok">' + icon('token') + n + '</span>';
 
 /* ---------- Freischalten ---------- */
 function tokAsk(id) {
   const b = catalog(id), t = tokOf(), cost = tokCost(id), ok = t.have >= cost, miss = cost - t.have;
   modal('<div class="tk"><button class="bw-x" data-close aria-label="Schließen">' + icon('x') + '</button><div class="tk-pic">' + coverImg(catGame(id), 'hero') + '<div class="shade"></div><b>' + esc(b.name) + '</b></div>' +
-    '<h2>' + (ok ? 'Freischalten?' : 'Noch ' + miss + ' Tokens') + '</h2><p>' + (ok ? 'Danach gehört das Spiel für immer zu deinem Konto.' : 'Zock eine Runde, mach die Tagesaufgaben oder lös einen Code ein.') + '</p>' +
+    '<h2>' + (ok ? 'Freischalten?' : icon('lock') + 'Nee, geht nicht') + '</h2><p>' + (ok ? 'Danach gehört das Spiel für immer zu deinem Konto.' : 'Dir fehlen noch <b>' + miss + (miss === 1 ? ' Token' : ' Tokens') + '</b>. Zock eine Runde, mach die Tagesaufgaben oder lös einen Code ein.') + '</p>' +
     '<div class="tk-bar">' + bar(Math.min(t.have, cost), cost) + '<div><span>Du hast ' + tokPill(t.have) + '</span><span>Kostet ' + tokPill(cost) + '</span></div></div>' +
     '<div class="su-acts">' + (ok ? '<button class="btn btn-ghost" data-close>Später</button><button class="btn btn-play" data-tokbuy>' + icon('lock') + 'Freischalten</button>'
       : '<button class="btn btn-ghost" data-tokcode>' + icon('gift') + 'Code einlösen</button><button class="btn btn-play" data-tokearn>' + icon('bolt') + 'Tokens verdienen</button>') + '</div></div>', (bg, close) => {

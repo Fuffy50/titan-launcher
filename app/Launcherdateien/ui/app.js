@@ -660,6 +660,7 @@ window.coverFail = function (img) {
 function play(g, alt) {
   if (!g) return;
   if (RUN[g.id]) { host.send({ t: 'focusGame', id: g.id }); toast(g.name + ' läuft schon', 'Das Spielfenster wird nach vorne geholt.', 'bolt'); return; }
+  if (tokLocked(g.id)) { tokNo(g.id); return; }   // hier muss jeder Start durch: gesperrt bleibt gesperrt
   const path = alt ? alt.path : exePath(g);
   if (!path) { startDownload(g.id); return; }
   if (!builtin(g) && EXIST[path] === false) { toast('Spieldatei nicht gefunden', 'Wähle die Exe neu aus.', 'warn', true); editGame(g); return; }
@@ -674,7 +675,7 @@ function play(g, alt) {
 
 /* Der grosse Knopf: je nach Zustand spielen, herunterladen, Downloads zeigen … */
 function primary(id, el) {
-  if (tokLocked(id)) { tokAsk(id); return; }
+  if (tokLocked(id) && !RUN[id]) { tokNo(id, el); return; }
   let g = gameById(id);
   const isCat = el && el.classList.contains('catbtn');
   const st = gstate(g || catGame(id));
@@ -853,7 +854,7 @@ function checkOnline(manual) {
     if (!d || typeof d !== 'object') { if (manual) toast('Update-Liste kaputt', 'Bitte später nochmal versuchen.', 'warn', true); return; }
     ONLINE = d; mergeOnline(); paintDc(); resumePartials();
     if (TEST) host.send({ t: 'log', msg: 'online ' + JSON.stringify({ launcher: d.launcher && d.launcher.version, games: Object.keys(d.games || {}) }) });
-    const ups = BUILTIN_GAMES.filter(b => inLib(b.id) && SCAN[b.id] && SCAN[b.id].inst && gstate(gameById(b.id)) === 'update');
+    const ups = BUILTIN_GAMES.filter(b => inLib(b.id) && SCAN[b.id] && SCAN[b.id].inst && !tokLocked(b.id) && gstate(gameById(b.id)) === 'update');
     // schon einmal gemeldetes Launcher-Update: beim Suchen von Hand nicht "Alles ist aktuell" sagen (Bug 19.12.2026)
     const told = tellSelf(), ready = !!(SELF && SELF.phase === 'ready');
     if (!told && manual && selfAvail()) toast(ready ? 'Update ist bereit' : 'Launcher-Update ' + ONLINE.launcher.version + ' ist da', ready ? 'Unten links auf „Jetzt neu starten“ klicken.' : 'Unten links auf „Jetzt updaten“ klicken.', 'refresh');
@@ -1145,10 +1146,10 @@ function paintPlay(b) {
   const big = b.classList.contains('btn-play');
   if (b.classList.contains('catbtn') && !inLib(id)) st = 'add';
   if (isSoon(id) && !RUN[id] && !(DL.cur && DL.cur.id === id) && DL.q.indexOf(id) < 0) st = 'soon';
-  if (tokLocked(id) && st !== 'soon') st = 'lock';
+  if (tokLocked(id) && st !== 'soon' && !RUN[id]) st = tokOf().have >= tokCost(id) ? 'unlock' : 'lock';
   const pct = Math.floor(dlPct());
   if (b.dataset.st !== st) {
-    b.dataset.st = st;
+    b.dataset.st = st; b.setAttribute('aria-disabled', String(st === 'lock'));
     b.className = b.className.replace(/\s*st-\S+/g, '') + ' st-' + st;
     let h;
     switch (st) {
@@ -1161,7 +1162,8 @@ function paintPlay(b) {
       case 'down': case 'paused': h = '<span class="pf"></span><span class="pl"></span>'; break;
       case 'unavail': h = icon('warn') + 'Nicht verfügbar'; break;
       case 'soon': h = icon('clock') + 'Bald verfügbar'; break;
-      case 'lock': h = icon('token') + tokCost(id) + ' Tokens'; break;
+      case 'lock': h = icon('lock') + 'Nee, geht nicht'; break;
+      case 'unlock': h = icon('token') + (big ? 'Freischalten · ' + tokCost(id) : 'Freischalten'); break;
       case 'checking': h = '<span class="spin"></span>'; break;
       case 'update': h = icon('refresh') + 'Update'; break;
       default: h = icon('play') + (big ? 'Spielen' : 'Play');
@@ -1179,18 +1181,19 @@ function badgesHtml(g) {
   return (isBeta(g.id) ? '<span class="badge beta">Beta</span>' : '') +
     (st === 'running' || st === 'starting' ? '<span class="badge live"><span class="dot-live"></span>Läuft</span>' : '') +
     (st === 'missing' ? '<span class="badge warn">' + icon('warn') + 'Datei fehlt</span>' : '') +
-    (st === 'update' ? '<span class="badge upd">' + icon('refresh') + 'Update</span>' : '') +
-    (tokLocked(g.id) ? '<span class="badge lock">' + icon('lock') + 'Gesperrt</span>' : st === 'get' ? '<span class="badge dim">' + icon('download') + 'Nicht installiert</span>' : '') +
+    (st === 'update' && !tokLocked(g.id) ? '<span class="badge upd">' + icon('refresh') + 'Update</span>' : '') +
+    (tokLocked(g.id) ? '<span class="badge lock">' + icon('lock') + tokCost(g.id) + ' Tokens</span>' : st === 'get' ? '<span class="badge dim">' + icon('download') + 'Nicht installiert</span>' : '') +
     (g.fav ? '<span class="badge fav">' + icon('heart') + '</span>' : '');
 }
 function updateRunUI() {
   if (!S) return;
   $$('[data-play]').forEach(paintPlay);
+  $$('[data-quick]').forEach(q => { const l = String(tokLocked(q.dataset.quick)); if (q.dataset.l === l) return; q.dataset.l = l; q.innerHTML = icon(l === 'true' ? 'lock' : 'play'); const c = q.closest('.ccard'); if (c) c.classList.toggle('is-lock', l === 'true'); });
   $$('[data-badges]').forEach(el => { const g = gameById(el.dataset.badges) || catGame(el.dataset.badges); if (!g) return; const h = badgesHtml(g); if (el.dataset.v !== h) { el.innerHTML = h; el.dataset.v = h; } });
   $$('[data-tile]').forEach(el => {
     const g = gameById(el.dataset.tile) || catGame(el.dataset.tile); if (!g) return;
     const st = gstate(g);
-    el.classList.toggle('is-get', st === 'get' || st === 'unavail');
+    el.classList.toggle('is-get', st === 'get' || st === 'unavail'); el.classList.toggle('is-lock', tokLocked(g.id));
     el.classList.toggle('is-dl', st === 'down' || st === 'paused' || st === 'queued');
     const bar = $('.dlbar i', el); if (bar) bar.style.width = (st === 'down' || st === 'paused' ? dlPct() : 0) + '%';
   });
@@ -1564,7 +1567,7 @@ function renderDownloads(p) {
 function gameSideHtml(g) {
   const b = builtin(g), s = SCAN[g.id], st = gstate(g);
   let h = '<div class="d-card"><button class="btn btn-play' + (g.transient ? ' catbtn' : '') + '" data-play="' + esc(g.id) + '"></button>';
-  if (st === 'update' && !g.transient) h += '<button class="btn btn-ghost upd-btn" data-playold="' + esc(g.id) + '">' + icon('play') + 'Ohne Update spielen</button>';
+  if (st === 'update' && !g.transient && !tokLocked(g.id)) h += '<button class="btn btn-ghost upd-btn" data-playold="' + esc(g.id) + '">' + icon('play') + 'Ohne Update spielen</button>';
   if (!g.transient) h += '<div class="d-acts"><button class="btn btn-icon' + (g.fav ? ' on' : '') + '" data-fav="' + esc(g.id) + '" title="Favorit">' + icon('heart') + '</button>' +
     (b ? (s && s.inst ? '<button class="btn btn-icon" data-folder="' + esc(g.id) + '" title="Ordner öffnen">' + icon('folder') + '</button>' : '') : '<button class="btn btn-icon" data-folder="' + esc(g.id) + '" title="Ordner öffnen">' + icon('folder') + '</button>') +
     '<button class="btn btn-icon" data-edit="' + esc(g.id) + '" title="Bearbeiten">' + icon('edit') + '</button>' +
@@ -2001,6 +2004,7 @@ function enterApp(acc, picks) {
   setTimeout(resumePartials, 1500);
   FR.start().catch(e => tlog('Freunde: ' + (e && e.message || e)));
   setTimeout(() => { if (S === acc) checkAch(); }, TEST ? 60 : 4200);
+  setTimeout(() => { if (S === acc) tokNews(); }, TEST ? 90 : 2600);
 }
 function logout(switchOnly) {
   if (!S) return;

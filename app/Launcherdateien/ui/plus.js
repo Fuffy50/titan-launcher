@@ -180,7 +180,7 @@ const lookOn = l => Object.keys(l.set).every(k => S.settings[k] === l.set[k]);
 
 /* ---------- Was soll ich zocken? ---------- */
 function randomGame() {
-  const ready = S.games.filter(g => { const st = gstate(g); return st === 'ready' || st === 'update'; }), pool = ready.length ? ready : S.games;
+  const free = S.games.filter(g => !tokLocked(g.id)), ready = free.filter(g => { const st = gstate(g); return st === 'ready' || st === 'update'; }), pool = ready.length ? ready : free;
   if (!pool.length) { toast('Noch keine Spiele', 'Hol dir erst eins aus dem Katalog.', 'grid'); openCatalog(); return; }
   const N = 26, win = N - 4, list = Array.from({ length: N }, () => pool[Math.floor(Math.random() * pool.length)]), g = list[win];
   for (let i = 1; i < N; i++) if (pool.length > 1 && i !== win && list[i] === list[i - 1]) list[i] = pool[(pool.indexOf(list[i]) + 1) % pool.length];
