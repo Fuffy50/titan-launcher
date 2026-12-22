@@ -49,6 +49,8 @@ let UPD_URL = '';      // Adresse der Update-Liste (data.js UPDATE_URL oder --up
 let ONLINE = null;     // Update-Liste: { launcher: { version, base, files: [{p,s,h}], notes }, games: { id: { ver, url, size, sha256 } } }
 let ONLINE_AT = 0;     // wann zuletzt nachgeschaut
 let ONLINE_DONE = false; // erste Antwort da (oder Fehler) – erst dann starten die ersten Downloads
+const RUN_AT = {};       // id -> seit wann es laeuft
+let DL_HOLD = false;     // Download wurde wegen eines Spiels angehalten (Einstellung "pauseDl")
 const LAUNCH_PATH = {};  // id -> Pfad der gestarteten Exe (fuer Absturzberichte)
 
 /* Fehlerberichte: Discord-Einladung + Adresse fuer Berichte (kommt aus updates.json "support", sonst diese Werte) */
@@ -63,14 +65,16 @@ let selfToldFor = '';  // fuer welche Version schon Bescheid gegeben wurde
 
 /* ================= Laden + Speichern ================= */
 function freshRoot() { return { v: 2, accounts: [], last: null, installDir: '' }; }
-function newSettings() { return Object.assign({}, DEFAULT_SETTINGS, { custom: Object.assign({}, DEFAULT_SETTINGS.custom) }); }
+function newSettings() { return Object.assign({}, DEFAULT_SETTINGS, { custom: Object.assign({}, DEFAULT_SETTINGS.custom), navOff: [] }); }
 function newAccount(name, color) {
   return { id: 'a' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name: name, color: color || AVATAR_COLORS[0], pw: null, remember: true, created: Date.now(), games: [], settings: newSettings(), tok: tokNew() };
 }
 function normAccount(a) {
   a.settings = Object.assign({}, DEFAULT_SETTINGS, a.settings || {});
   a.settings.custom = Object.assign({}, DEFAULT_SETTINGS.custom, a.settings.custom || {});
-  delete a.settings.profile;
+  a.settings.navOff = Array.isArray(a.settings.navOff) ? a.settings.navOff.slice() : [];
+  delete a.settings.profile; setFix(a.settings);   // kaputte oder unbekannte Werte gehen zurueck auf den Standard
+  a.looks = (Array.isArray(a.looks) ? a.looks : []).filter(l => l && typeof l.n === 'string' && l.set && typeof l.set === 'object').slice(0, 24).map(l => ({ n: l.n.slice(0, 20), set: lookFix(l.set) }));
   a.games = Array.isArray(a.games) ? a.games : [];
   a.games = a.games.filter(g => !(g && REMOVED_GAMES.indexOf(g.id) >= 0));  // alte, entfernte Spiele (data.js)
   a.games.forEach(g => { if (builtin(g)) { delete g.path; delete g.rel; delete g.autoPath; delete g.alt; } });
@@ -186,13 +190,15 @@ function art(g) {
 function fmtPlay(s, short) {
   s = s || 0;
   if (s < 60) return s > 0 ? (short ? '< 1 Min.' : 'unter 1 Min.') : (short ? '0 Min.' : 'Noch nicht gespielt');
-  const m = Math.round(s / 60);
-  if (m < 60) return m + ' Min.';
+  const m = Math.round(s / 60), f = S ? S.settings.playFmt : 'normal';
+  if (m < 60 || f === 'min') return m.toLocaleString('de-DE') + ' Min.';
+  if (f === 'dez') return (m / 60).toFixed(1).replace('.', ',') + ' Std.';
   const h = Math.floor(m / 60), mm = m % 60;
   return h + ' Std.' + (mm && !short ? ' ' + mm + ' Min.' : '');
 }
 function fmtAgo(ts) {
   if (!ts) return 'Noch nie';
+  if (S && S.settings.dateFmt === 'datum') { const x = new Date(ts); return x.toLocaleDateString('de-DE', { day: 'numeric', month: 'short', year: x.getFullYear() === new Date().getFullYear() ? undefined : 'numeric' }) + ', ' + x.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }); }
   const d = (Date.now() - ts) / 1000;
   if (d < 60) return 'Gerade eben';
   if (d < 3600) return 'vor ' + Math.floor(d / 60) + ' Min.';
@@ -218,10 +224,15 @@ function mixHex(a, b, t) { const x = hexRgb(a), y = hexRgb(b); return rgbHex(x.m
 function lum(h) { const c = hexRgb(h).map(v => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }); return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; }
 
 function themeOf(st) {
-  let th = THEMES.find(t => t.id === st.theme) || THEMES[0];
-  if (th.custom) th = Object.assign({}, th, st.custom, { light: lum(st.custom.bg) > .4 });
+  const id = themePick(st); let th = THEMES.find(t => t.id === id) || THEMES[0];
+  th = Object.assign({}, th, th.custom ? Object.assign({}, st.custom, { light: lum(st.custom.bg) > .4 }) : {});
+  if (st.swap) { const x = th.acc; th.acc = th.acc2; th.acc2 = x; }
+  if (st.satur !== 100 && st.satur != null) { th.acc = satHex(th.acc, st.satur / 100); th.acc2 = satHex(th.acc2, st.satur / 100); }
+  if (st.depth === 'schwarz') { th.bg = '#000000'; th.light = false; } else if (st.depth === 'hell') th.bg = mixHex(th.bg, '#ffffff', th.light ? .6 : .09);
   return th;
 }
+/* Farbe blasser (0) oder knalliger (ueber 1) machen */
+function satHex(h, f) { const c = hexRgb(h), g = .3 * c[0] + .59 * c[1] + .11 * c[2]; return rgbHex(c.map(v => g + (v - g) * f)); }
 function currentTheme() { return themeOf(S ? S.settings : DEFAULT_SETTINGS); }
 
 /* ================= Einstellungen anwenden ================= */
@@ -240,7 +251,7 @@ function applySettings(stIn) {
   const rad = [4, 8, 12, 18][clamp(st.radius, 0, 3)];
   r.setProperty('--r', rad + 'px');
   r.setProperty('--r2', (rad + 6) + 'px');
-  r.setProperty('--tile-w', [168, 210, 250, 300][clamp(st.tileSize, 0, 3)] + 'px');
+  r.setProperty('--tile-w', [160, 205, 250, 300, 380][clamp(st.tileSize, 0, 4)] + 'px');
   r.setProperty('--glowa', clamp(st.glow, 0, 100) + '%');
   b.classList.remove(...TILE_STYLES.map(s => 'tile-' + s.id));
   b.classList.add('tile-' + (TILE_STYLES.some(s => s.id === st.tile) ? st.tile : 'clean'));
@@ -255,8 +266,9 @@ function applySettings(stIn) {
   $('#bgpic').style.backgroundImage = pic ? 'url("' + pic + '")' : '';
   b.classList.toggle('has-pic', !!pic);
   r.setProperty('--picdim', clamp(st.bgdim, 0, 95) + '%');
+  applyMore(st, th);   // alles Weitere: settings.js
   const xm = applySeason(st);
-  FX.set(st.anim === 'off' ? 'none' : (st.bgfx === 'none' && xm ? 'snow-light' : st.bgfx));
+  FX.set(st.anim === 'off' ? 'none' : (st.bgfx === 'none' && xm ? 'snow-light' : st.bgfx), st);
   host.send({ t: 'chrome', bg: th.bg, border: mixHex(th.bg, ink, .14) });
   moveNavInd();
 }
@@ -264,7 +276,7 @@ function applySettings(stIn) {
 /* ================= Weihnachts-Special (jedes Jahr vom 1. Dezember bis 6. Januar) ================= */
 function isXmasTime() { const d = new Date(), m = d.getMonth(); return m === 11 || (m === 0 && d.getDate() <= 6); }
 function applySeason(st) {
-  const on = !!(S && st.season && isXmasTime());
+  const on = !!(S && st.season && (isXmasTime() || st.seasonAll));
   document.body.classList.toggle('xmas', on);
   if (on) {
     const x = $('#xmas');
@@ -298,167 +310,7 @@ function xmasHtml() {
     '<div class="trees l">' + treeSvg('t3', true) + giftSvg('#1f9d55', '#ff4d5e') + '</div>';
 }
 
-/* ================= Hintergrund-Effekte (Schnee, Sterne, Partikel) ================= */
-const FX = {
-  kind: 'none', parts: [], raf: 0, w: 0, h: 0, c: null, x: null,
-  set(kind) {
-    if (kind === this.kind) return;
-    this.kind = kind;
-    cancelAnimationFrame(this.raf);
-    this.c = $('#fxc'); this.x = this.c.getContext('2d');
-    this.resize();
-    this.parts = [];
-    const N = { snow: 140, 'snow-light': 60, stars: 180, particles: 70, rain: 150, embers: 70, bubbles: 34, petals: 44, flies: 40, warp: 150, code: Math.ceil(this.w / 22) };
-    if (!N[kind]) { this.x.clearRect(0, 0, this.w, this.h); return; }
-    for (let i = 0; i < N[kind]; i++) this.parts.push(this.make(true, i));
-    const loop = () => { this.raf = requestAnimationFrame(loop); if (!document.hidden) this.draw(); };
-    loop();
-  },
-  resize() {
-    const d = window.devicePixelRatio || 1;
-    this.w = innerWidth; this.h = innerHeight;
-    this.c.width = this.w * d; this.c.height = this.h * d;
-    this.x.setTransform(d, 0, 0, d, 0, 0);
-  },
-  make(any, i) {
-    const w = this.w, h = this.h, k = this.kind, R = Math.random;
-    if (k === 'rain') return { x: R() * (w + 160), y: any ? R() * h : -40, l: 12 + R() * 20, v: 9 + R() * 9, a: .12 + R() * .3 };
-    if (k === 'embers') return { x: R() * w, y: any ? R() * h : h + 10, r: .8 + R() * 2.2, v: .4 + R() * 1.3, s: R() * 6.28, a: .35 + R() * .6 };
-    if (k === 'bubbles') return { x: R() * w, y: any ? R() * h : h + 40, r: 4 + R() * 24, v: .3 + R() * .9, s: R() * 6.28, a: .12 + R() * .2 };
-    if (k === 'petals') return { x: R() * w, y: any ? R() * h : -20, r: 4 + R() * 6, v: .5 + R(), s: R() * 6.28, t: R() * 6.28, a: .4 + R() * .45 };
-    if (k === 'flies') return { x: R() * w, y: R() * h, r: 1.4 + R() * 1.8, s: R() * 6.28, sp: .01 + R() * .03, d: R() * 6.28 };
-    if (k === 'warp') return { t: R() * 6.283, d: any ? R() : .02 + R() * .1, v: .003 + R() * .008 };
-    if (k === 'code') return { x: i * 22, y: R() * h * 1.4 - h * .4, v: 9 + R() * 12, c: Array.from({ length: 14 }, () => this.sign()) };
-    if (k === 'snow' || k === 'snow-light') return { x: Math.random() * w, y: any ? Math.random() * h : -10, r: .6 + Math.random() * 2.4, v: .3 + Math.random() * 1.1, s: Math.random() * 6.28, a: .25 + Math.random() * .55 };
-    if (k === 'stars') return { x: Math.random() * w, y: Math.random() * h, r: .3 + Math.random() * 1.4, s: Math.random() * 6.28, sp: .01 + Math.random() * .03 };
-    return { x: Math.random() * w, y: Math.random() * h, vx: (Math.random() - .5) * .35, vy: (Math.random() - .5) * .35, r: 1 + Math.random() * 2 };
-  },
-  sign() { return 'アイウエオカキクケコサシスセソ0123456789TITAN<>/+*'.charAt(Math.floor(Math.random() * 35)); },
-  draw() {
-    if (this.kind === 'code' && (this.n = (this.n || 0) + 1) % 4) return;   // Code-Regen braucht nur ein Viertel der Bilder
-    const x = this.x, w = this.w, h = this.h, cs = getComputedStyle(document.documentElement);
-    const ink = cs.getPropertyValue('--ink').trim() || '#fff', acc = cs.getPropertyValue('--acc').trim() || '#a5f3fc';
-    x.clearRect(0, 0, w, h);
-    if (this.kind === 'snow' || this.kind === 'snow-light') {
-      x.fillStyle = document.body.classList.contains('light') ? '#9fb7c9' : '#ffffff';
-      for (const p of this.parts) {
-        p.y += p.v; p.s += .012; p.x += Math.sin(p.s) * .45;
-        if (p.y > h + 10) Object.assign(p, this.make(false));
-        x.globalAlpha = p.a * .7; x.beginPath(); x.arc(p.x, p.y, p.r, 0, 6.283); x.fill();
-      }
-    } else if (this.kind === 'stars') {
-      for (const p of this.parts) {
-        p.s += p.sp;
-        x.globalAlpha = .25 + (Math.sin(p.s) + 1) * .3; x.fillStyle = p.r > 1.3 ? acc : ink;
-        x.beginPath(); x.arc(p.x, p.y, p.r, 0, 6.283); x.fill();
-      }
-      if (!this.shoot && Math.random() < .004) this.shoot = { x: Math.random() * w * .7, y: Math.random() * h * .4, l: 0 };
-      if (this.shoot) {
-        const s = this.shoot; s.l += 14;
-        const g = x.createLinearGradient(s.x + s.l - 120, s.y + (s.l - 120) * .45, s.x + s.l, s.y + s.l * .45);
-        g.addColorStop(0, 'transparent'); g.addColorStop(1, acc);
-        x.globalAlpha = 1 - s.l / 700; x.strokeStyle = g; x.lineWidth = 1.6;
-        x.beginPath(); x.moveTo(s.x + s.l - 120, s.y + (s.l - 120) * .45); x.lineTo(s.x + s.l, s.y + s.l * .45); x.stroke();
-        if (s.l > 700) this.shoot = null;
-      }
-    } else if (this.kind === 'rain') {
-      x.strokeStyle = acc; x.lineWidth = 1.2;
-      for (const p of this.parts) {
-        p.y += p.v; p.x -= p.v * .18; if (p.y > h + 30) Object.assign(p, this.make(false));
-        x.globalAlpha = p.a; x.beginPath(); x.moveTo(p.x, p.y); x.lineTo(p.x + p.l * .18, p.y - p.l); x.stroke();
-      }
-    } else if (this.kind === 'embers') {
-      const acc2 = cs.getPropertyValue('--acc2').trim() || acc;
-      for (const p of this.parts) {
-        p.y -= p.v; p.s += .03; p.x += Math.sin(p.s) * .6; if (p.y < -10) Object.assign(p, this.make(false));
-        x.globalAlpha = p.a * clamp(p.y / h, 0, 1); x.fillStyle = p.r > 1.9 ? acc2 : acc; x.beginPath(); x.arc(p.x, p.y, p.r, 0, 6.283); x.fill();
-        x.globalAlpha *= .18; x.beginPath(); x.arc(p.x, p.y, p.r * 4, 0, 6.283); x.fill();
-      }
-    } else if (this.kind === 'bubbles') {
-      x.strokeStyle = acc; x.lineWidth = 1.4; x.fillStyle = ink;
-      for (const p of this.parts) {
-        p.y -= p.v; p.s += .015; p.x += Math.sin(p.s) * .4; if (p.y < -40) Object.assign(p, this.make(false));
-        x.globalAlpha = p.a; x.beginPath(); x.arc(p.x, p.y, p.r, 0, 6.283); x.stroke();
-        x.globalAlpha = p.a * .3; x.fill(); x.globalAlpha = p.a * 1.6; x.beginPath(); x.arc(p.x - p.r * .35, p.y - p.r * .35, p.r * .18, 0, 6.283); x.fill();
-      }
-    } else if (this.kind === 'petals') {
-      for (const p of this.parts) {
-        p.y += p.v; p.s += .02; p.t += .015; p.x += Math.sin(p.s) * .9 + .25; if (p.y > h + 20 || p.x > w + 20) Object.assign(p, this.make(false));
-        x.save(); x.translate(p.x, p.y); x.rotate(p.t); x.scale(1, .45 + Math.abs(Math.sin(p.s)) * .5); x.globalAlpha = p.a; x.fillStyle = acc;
-        x.beginPath(); x.moveTo(0, -p.r); x.quadraticCurveTo(p.r * 1.1, 0, 0, p.r); x.quadraticCurveTo(-p.r * 1.1, 0, 0, -p.r); x.fill(); x.restore();
-      }
-    } else if (this.kind === 'flies') {
-      x.fillStyle = acc;
-      for (const p of this.parts) {
-        p.s += p.sp; p.d += (Math.random() - .5) * .12; p.x = (p.x + Math.cos(p.d) * .4 + w) % w; p.y = (p.y + Math.sin(p.d) * .3 + h) % h;
-        const a = Math.max(0, Math.sin(p.s)); x.globalAlpha = a * .9; x.beginPath(); x.arc(p.x, p.y, p.r, 0, 6.283); x.fill();
-        x.globalAlpha = a * .14; x.beginPath(); x.arc(p.x, p.y, p.r * 6, 0, 6.283); x.fill();
-      }
-    } else if (this.kind === 'warp') {
-      const cx = w / 2, cy = h / 2, m = Math.hypot(cx, cy); x.lineCap = 'round';
-      for (const p of this.parts) {
-        const o = p.d; p.d += p.v * (.25 + p.d * 2.2); if (p.d > 1.05) { Object.assign(p, this.make(false)); continue; }
-        const c = Math.cos(p.t), s = Math.sin(p.t), b = Math.max(0, o - p.d * .05);
-        x.globalAlpha = Math.min(.75, p.d * 1.1); x.strokeStyle = p.v > .009 ? acc : ink; x.lineWidth = .5 + p.d * 1.8;
-        x.beginPath(); x.moveTo(cx + c * b * m, cy + s * b * m); x.lineTo(cx + c * p.d * m, cy + s * p.d * m); x.stroke();
-      }
-    } else if (this.kind === 'code') {
-      x.font = '15px Consolas, monospace'; x.fillStyle = acc;
-      for (const p of this.parts) {
-        p.y += p.v; if (p.y - 14 * 18 > h) p.y = -Math.random() * h * .5;
-        p.c.pop(); p.c.unshift(this.sign());
-        for (let i = 0; i < p.c.length; i++) { const y = p.y - i * 18; if (y < -18 || y > h + 18) continue; x.globalAlpha = (i ? .34 : .75) * (1 - i / p.c.length); x.fillText(p.c[i], p.x, y); }
-      }
-    } else {
-      x.fillStyle = acc; x.strokeStyle = acc;
-      for (const p of this.parts) {
-        p.x += p.vx; p.y += p.vy;
-        if (p.x < 0 || p.x > w) p.vx *= -1;
-        if (p.y < 0 || p.y > h) p.vy *= -1;
-      }
-      for (let i = 0; i < this.parts.length; i++) {
-        const p = this.parts[i];
-        x.globalAlpha = .55; x.beginPath(); x.arc(p.x, p.y, p.r, 0, 6.283); x.fill();
-        for (let j = i + 1; j < this.parts.length; j++) {
-          const q = this.parts[j], d = Math.hypot(p.x - q.x, p.y - q.y);
-          if (d < 140) { x.globalAlpha = (1 - d / 140) * .22; x.lineWidth = 1; x.beginPath(); x.moveTo(p.x, p.y); x.lineTo(q.x, q.y); x.stroke(); }
-        }
-      }
-    }
-    x.globalAlpha = 1;
-  }
-};
 addEventListener('resize', () => { if (FX.c) FX.resize(); moveNavInd(); });
-
-/* ================= Konfetti (wenn ein Download fertig ist) ================= */
-const CONF = { parts: [], raf: 0 };
-function burst(x, y, n) {
-  if (S && S.settings.anim === 'off') return;
-  const c = $('#confetti'), d = window.devicePixelRatio || 1;
-  if (c.width !== innerWidth * d) { c.width = innerWidth * d; c.height = innerHeight * d; }
-  const cs = getComputedStyle(document.documentElement);
-  const cols = [cs.getPropertyValue('--acc').trim(), cs.getPropertyValue('--acc2').trim(), '#ffffff', '#ffd54a', document.body.classList.contains('xmas') ? '#ff4d5e' : '#f472b6'];
-  if (x == null) { x = innerWidth / 2; y = innerHeight / 2; }
-  for (let i = 0; i < (n || 110); i++) {
-    const a = Math.random() * Math.PI * 2, v = 4 + Math.random() * 9;
-    CONF.parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 6, r: 3 + Math.random() * 5, rot: Math.random() * 6, vr: (Math.random() - .5) * .4, c: cols[i % cols.length], life: 1, sh: i % 3 });
-  }
-  if (CONF.raf) return;
-  const ctx = c.getContext('2d');
-  const tick = () => {
-    ctx.setTransform(d, 0, 0, d, 0, 0); ctx.clearRect(0, 0, innerWidth, innerHeight);
-    CONF.parts = CONF.parts.filter(p => p.life > 0);
-    for (const p of CONF.parts) {
-      p.vy += .32; p.vx *= .985; p.vy *= .985; p.x += p.vx; p.y += p.vy; p.rot += p.vr; p.life -= .011;
-      ctx.save(); ctx.globalAlpha = Math.min(1, p.life * 2); ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.fillStyle = p.c;
-      if (p.sh === 0) ctx.fillRect(-p.r, -p.r * .45, p.r * 2, p.r * .9);
-      else { ctx.beginPath(); ctx.arc(0, 0, p.r * .55, 0, 6.283); ctx.fill(); }
-      ctx.restore();
-    }
-    if (CONF.parts.length) CONF.raf = requestAnimationFrame(tick); else { CONF.raf = 0; ctx.clearRect(0, 0, innerWidth, innerHeight); }
-  };
-  CONF.raf = requestAnimationFrame(tick);
-}
 
 /* ================= Trailer-Engine (Bilder + Clips, Ersatz wenn kein Trailer-Video da ist) ================= */
 class Trailer {
@@ -657,18 +509,19 @@ window.coverFail = function (img) {
 };
 
 /* ================= Spielen ================= */
-function play(g, alt) {
+function play(g, alt, asked) {
   if (!g) return;
   if (RUN[g.id]) { host.send({ t: 'focusGame', id: g.id }); toast(g.name + ' läuft schon', 'Das Spielfenster wird nach vorne geholt.', 'bolt'); return; }
   if (tokLocked(g.id)) { tokNo(g.id); return; }   // hier muss jeder Start durch: gesperrt bleibt gesperrt
   const path = alt ? alt.path : exePath(g);
   if (!path) { startDownload(g.id); return; }
   if (!builtin(g) && EXIST[path] === false) { toast('Spieldatei nicht gefunden', 'Wähle die Exe neu aus.', 'warn', true); editGame(g); return; }
+  if (S.settings.askPlay && !asked) { confirmBox(g.name + ' starten?', 'Das Spiel geht dann gleich auf.', 'Starten', () => play(g, alt, true)); return; }
   RUN[g.id] = 'start';
   updateRunUI();
   tlog('Spiel starten: ' + g.id + (alt ? ' (alte Version)' : ''));
   LAUNCH_PATH[g.id] = path;
-  toast(g.name + ' startet …', 'Viel Spaß beim Zocken!', 'play');
+  toast(g.name + ' startet …', 'Viel Spaß beim Zocken!', 'play', false, 'play');
   if (host.ok) host.send({ t: 'launch', id: g.id, path, args: alt ? (alt.args || '') : (g.args || '') });
   else setTimeout(() => onHost({ t: 'launched', id: g.id, tracked: true }), 400);
 }
@@ -856,6 +709,7 @@ function checkOnline(manual) {
     if (TEST) host.send({ t: 'log', msg: 'online ' + JSON.stringify({ launcher: d.launcher && d.launcher.version, games: Object.keys(d.games || {}) }) });
     const ups = BUILTIN_GAMES.filter(b => inLib(b.id) && SCAN[b.id] && SCAN[b.id].inst && !tokLocked(b.id) && gstate(gameById(b.id)) === 'update');
     // schon einmal gemeldetes Launcher-Update: beim Suchen von Hand nicht "Alles ist aktuell" sagen (Bug 19.12.2026)
+    autoUpdates();
     const told = tellSelf(), ready = !!(SELF && SELF.phase === 'ready');
     if (!told && manual && selfAvail()) toast(ready ? 'Update ist bereit' : 'Launcher-Update ' + ONLINE.launcher.version + ' ist da', ready ? 'Unten links auf „Jetzt neu starten“ klicken.' : 'Unten links auf „Jetzt updaten“ klicken.', 'refresh');
     else if (!told && manual) toast(ups.length ? ups.length + (ups.length === 1 ? ' Spiel hat' : ' Spiele haben') + ' ein Update' : 'Alles ist aktuell', ups.length ? ups.map(b => b.name).join(', ') + ' – einfach auf „Update“ klicken.' : 'Launcher ' + VERSION + ' und alle Spiele sind auf dem neuesten Stand.', ups.length ? 'refresh' : 'check');
@@ -863,25 +717,36 @@ function checkOnline(manual) {
   });
 }
 setInterval(() => { if (S) checkOnline(false); }, 20 * 60e3);
+/* Spiele von allein aktualisieren (Einstellung "autoUpd"). Pro Version nur ein Versuch, damit ein Fehler nicht endlos wiederkommt. */
+const AUTO_TRIED = {};
+function autoUpdates() {
+  if (!S || !S.settings.autoUpd || !scanned || Object.keys(RUN).length) return;
+  BUILTIN_GAMES.forEach(b => {
+    const s = SCAN[b.id]; if (!inLib(b.id) || !s || !s.inst || tokLocked(b.id) || gstate(gameById(b.id)) !== 'update' || AUTO_TRIED[b.id] === s.srcSig) return;
+    AUTO_TRIED[b.id] = s.srcSig; tlog('Automatisches Update: ' + b.id); if (TEST) host.send({ t: 'log', msg: 'autoUpd ' + b.id });
+    startDownload(b.id, null, true, true);
+  });
+}
 /* Hinweis auf ein neues Launcher-Update (einmal pro Version, erst wenn jemand angemeldet ist) */
 function tellSelf() {
   if (!S || !selfAvail() || SELF || selfToldFor === ONLINE.launcher.version) return false;
   selfToldFor = ONLINE.launcher.version;
-  toast('Launcher-Update ' + ONLINE.launcher.version + ' ist da', 'Unten links auf „Jetzt updaten“ klicken.', 'refresh');
+  if (S.settings.autoSelf) { startSelfUpdate(true); return true; }
+  toast('Launcher-Update ' + ONLINE.launcher.version + ' ist da', 'Unten links auf „Jetzt updaten“ klicken.', 'refresh', false, 'upd');
   return true;
 }
-function startSelfUpdate() {
+function startSelfUpdate(quiet) {
   if (SELF && SELF.phase === 'down') { openSelfModal(); return; }   // laeuft schon: Fenster mit Fortschritt zeigen
   if (SELF && SELF.phase === 'ready') { restartLauncher(); return; }
   if (!selfAvail()) return;
   selfFailMsg = '';
-  stopTrailers();
+  if (!quiet) stopTrailers();
   const l = ONLINE.launcher;
   let base = l.base; try { base = new URL(l.base, UPD_URL).href; } catch (e) { }
-  SELF = { phase: 'down', done: 0, total: l.files.reduce((a, f) => a + (f.s || 0), 0), to: l.version, notes: l.notes || '' };
+  SELF = { phase: 'down', done: 0, total: l.files.reduce((a, f) => a + (f.s || 0), 0), to: l.version, notes: l.notes || '', quiet: !!quiet };
   host.send({ t: 'selfUpdate', base, items: l.files });
   paintSbUpd();
-  openSelfModal();
+  if (!quiet) openSelfModal();
 }
 function restartLauncher() {
   if (Object.keys(RUN).length) { toast('Erst das Spiel beenden', 'Der Launcher startet neu, sobald kein Spiel mehr läuft – sonst geht die Spielzeit verloren.', 'warn', true); return; }
@@ -993,12 +858,17 @@ function onHost(m) {
     case 'launched':
       if (!g) break;
       RUN[g.id] = 'run'; g.launches = (g.launches || 0) + 1; g.lastPlayed = Date.now(); save(); updateRunUI(); renderSidebar();
-      plusStart(g.id); FR.soon();
-      if (S.settings.minimize && host.ok && !TEST) setTimeout(() => { if (RUN[g.id]) { minimizedForGame = true; host.send({ t: 'min' }); } }, 1500);
+      RUN_AT[g.id] = Date.now(); plusStart(g.id); FR.soon(); MUSIC.sync();
+      if (S.settings.minimize && host.ok) {
+        const ms = [0, 1500, 5000][S.settings.minDelay];
+        if (TEST) host.send({ t: 'log', msg: 'min ' + ms }); else setTimeout(() => { if (RUN[g.id]) { minimizedForGame = true; host.send({ t: 'min' }); } }, ms);
+      }
+      if (S.settings.pauseDl && DL.cur && !DL.cur.paused) { DL_HOLD = true; dlPause(); }
       break;
     case 'exited': {
       if (!m.id) break;
-      delete RUN[m.id]; FR.soon();
+      delete RUN[m.id]; delete RUN_AT[m.id]; FR.soon();
+      if (DL_HOLD && !Object.keys(RUN).length) { DL_HOLD = false; if (DL.cur && DL.cur.paused) dlPause(); }   // Download geht weiter
       if (m.code) {
         // Spiel hat sich mit Fehlercode beendet -> wahrscheinlich abgestuerzt: Fehlerfenster mit "Fehler hochladen"
         const cs = Math.max(0, Math.round(m.secs || 0)), hex = '0x' + (m.code >>> 0).toString(16).toUpperCase(), early = cs < 20;
@@ -1019,8 +889,10 @@ function onHost(m) {
       gg.playSecs = (gg.playSecs || 0) + secs; gg.lastPlayed = Date.now(); save();
       const tk = plusPlayed(acc, gg.id, secs);
       if (minimizedForGame && S && S.settings.restore && !Object.keys(RUN).length) { minimizedForGame = false; host.send({ t: 'restore' }); }
-      toast('Session beendet: ' + gg.name, '+' + fmtPlay(secs) + ' Spielzeit' + (tk ? ' · +' + tk + (tk === 1 ? ' Token' : ' Tokens') : ' · gesamt ' + fmtPlay(gg.playSecs)), 'clock');
-      if (S) refresh();
+      goalCheck();
+      if (S && acc === S && S.settings.summary && !m.code && secs >= 60) summaryBox(gg, secs, tk);
+      else toast('Session beendet: ' + gg.name, '+' + fmtPlay(secs) + ' Spielzeit' + (tk ? ' · +' + tk + (tk === 1 ? ' Token' : ' Tokens') : ' · gesamt ' + fmtPlay(gg.playSecs)), 'clock', false, 'play');
+      if (S) { refresh(); setTimeout(autoUpdates, 3000); }
       break;
     }
     case 'launchFail':
@@ -1037,7 +909,7 @@ function onHost(m) {
       for (const id in (m.res || {})) SCAN[id] = m.res[id];
       mergeOnline();
       if (!scanned) { scanned = true; if (S) refreshSoft(); } else updateRunUI();
-      resumePartials();
+      resumePartials(); autoUpdates();
       lastScan = Date.now();
       if (TEST) host.send({ t: 'log', msg: 'scanned ' + JSON.stringify(m.res) });
       break;
@@ -1056,7 +928,7 @@ function onHost(m) {
       SCAN[m.id] = Object.assign(SCAN[m.id] || {}, { inst: true, dir: m.dir, instSig: m.sig, srcSig: m.sig, instSize: m.size });
       DL.done.unshift({ id: m.id, at: Date.now(), size: m.size });
       DL.cur = null;
-      if (b) toast(b.name + ' ist bereit!', (m.delta ? 'Aktualisiert · nur ' + (m.loaded < 1e5 ? '0,1 MB' : fmtSize(m.loaded)) + ' geladen' : 'Installiert · ' + fmtSize(m.size)) + '. Viel Spaß beim Zocken!', 'check');
+      if (b) toast(b.name + ' ist bereit!', (m.delta ? 'Aktualisiert · nur ' + (m.loaded < 1e5 ? '0,1 MB' : fmtSize(m.loaded)) + ' geladen' : 'Installiert · ' + fmtSize(m.size)) + '. Viel Spaß beim Zocken!', 'check', false, 'dl');
       if (TEST) host.send({ t: 'log', msg: 'dlDone ' + m.id + ' ' + m.dir });
       const btn = $('[data-play="' + m.id + '"]');
       if (btn) { const r = btn.getBoundingClientRect(); if (r.width) burst(r.left + r.width / 2, r.top + r.height / 2); else burst(); } else burst(innerWidth - 120, innerHeight - 90, 70);
@@ -1103,11 +975,13 @@ function onHost(m) {
       if (!m.count) { SELF = null; ONLINE.launcher.version = VERSION; toast('Launcher ist schon aktuell', 'Version ' + VERSION, 'check'); paintSbUpd(); break; }
       SELF = Object.assign({}, SELF, { phase: 'ready', done: 1, total: 1 });
       paintSbUpd();
-      openSelfModal();   // auch wenn das Fenster zu war: deutlich zeigen "Fertig! Jetzt neu starten"
+      if (SELF.quiet) toast('Launcher ' + SELF.to + ' ist geladen', 'Unten links auf „Neu starten“ klicken, wann du willst.', 'refresh', false, 'upd');
+      else openSelfModal();   // auch wenn das Fenster zu war: deutlich zeigen "Fertig! Jetzt neu starten"
       if (TEST) host.send({ t: 'log', msg: 'selfDone ' + m.count + ' ' + m.bytes });
-      burst();
+      if (!SELF.quiet) burst();
       break;
     case 'selfFail':
+      if (SELF && SELF.quiet) { SELF = null; paintSbUpd(); tlog('Automatisches Launcher-Update: ' + m.msg); break; }   // von allein gestartet: nicht stoeren, der Knopf unten links bleibt
       SELF = null; selfFailMsg = m.msg || 'Unbekannter Fehler.'; paintSbUpd();
       openSelfModal();
       if (TEST) host.send({ t: 'log', msg: 'selfFail ' + m.msg });
@@ -1234,12 +1108,12 @@ function paintDlPage() {
 }
 
 /* ================= Navigation (mit weichen Seitenuebergaengen) ================= */
-const NAV = [['home', 'home', 'Startseite'], ['library', 'grid', 'Bibliothek'], ['friends', 'users', 'Freunde'], ['profile', 'trophy', 'Profil'], ['downloads', 'download', 'Downloads'], ['stats', 'stats', 'Statistik'], ['settings', 'gear', 'Einstellungen']];
+const NAV = [['home', 'home', 'Startseite'], ['library', 'grid', 'Bibliothek'], ['arcade', 'joystick', 'Arcade'], ['friends', 'users', 'Freunde'], ['profile', 'trophy', 'Profil'], ['downloads', 'download', 'Downloads'], ['stats', 'stats', 'Statistik'], ['settings', 'gear', 'Einstellungen']];
 let VT_COVER = null;
-function canVT() { return !!(document.startViewTransition && S && S.settings.anim === 'full' && !TEST); }
+function canVT() { return !!(document.startViewTransition && S && S.settings.anim === 'full' && S.settings.pageFx !== 'aus' && !TEST); }
 function go(name, id, fromEl) {
   if (page.name === name && page.id === (id || null) && name !== 'game') return;
-  const doIt = () => { page = { name, id: id || null }; render(false, true); $('#main').scrollTop = 0; };
+  const doIt = () => { page = { name, id: id || null }; render(false, true); $('#main').scrollTo({ top: 0, behavior: 'instant' }); };
   if (canVT()) {
     if (fromEl) { fromEl.style.viewTransitionName = 'gcover'; VT_COVER = id; }
     try {
@@ -1253,13 +1127,15 @@ function render(keepScroll, viaVT) {
   const main = $('#main'), top = main.scrollTop;
   stopTrailers(); clearTimeout(HERO.timer);
   const p = $('#page');
+  // Dieselbe Seite neu zeichnen: Hoehe festhalten, nichts neu einblenden und am Ende ohne weiches Scrollen genau dahin zurueck. Sonst "springt" sie.
+  p.style.minHeight = keepScroll ? p.offsetHeight + 'px' : '';
   p.innerHTML = '';
-  p.className = '';
+  p.className = keepScroll ? 'no-in' : '';
   void p.offsetWidth;
-  if (!keepScroll && !canVT()) p.className = 'page-in';
-  ({ home: renderHome, library: renderLibrary, downloads: renderDownloads, stats: renderStats, settings: renderSettings, game: renderGame, profile: renderProfile, friends: renderFriends }[page.name] || renderHome)(p);
+  if (!keepScroll && !canVT()) p.className = S.settings.pageFx === 'aus' ? 'no-in' : 'page-in';
+  ({ home: renderHome, library: renderLibrary, downloads: renderDownloads, stats: renderStats, settings: renderSettings, game: renderGame, profile: renderProfile, friends: renderFriends, arcade: renderArcade }[page.name] || renderHome)(p);
   updateNav(); renderSidebar(); updateRunUI(); bindTilt(p); bindReveal(p, keepScroll); countUp(p);
-  if (keepScroll) main.scrollTop = top;
+  if (keepScroll) { p.style.minHeight = ''; main.scrollTo({ top, behavior: 'instant' }); }
 }
 function refresh() { if (page.name !== 'settings') render(true); else renderSidebar(); }
 /* Neu zeichnen, aber nicht, wenn gerade jemand in ein Feld tippt oder ein Trailer laeuft, den man schaut */
@@ -1271,7 +1147,7 @@ function refreshSoft() {
   if (ae && ae.id === 'q') { updateRunUI(); return; }
   if (page.name === 'friends') { FR.paint(); return; }
   if (ae && ae.id === 'tokCode') { updateRunUI(); return; }
-  if (page.name === 'home') { updateRunUI(); const lib = $('#homeLib'); if (lib) { lib.outerHTML = homeLibHtml(); updateRunUI(); bindTilt($('#page')); bindReveal($('#page'), true); } const ds = $('#homeDisc'); if (ds) { ds.outerHTML = discoverHtml(); updateRunUI(); } else if (discoverHtml()) render(true); return; }
+  if (page.name === 'home') { updateRunUI(); const lib = $('#homeLib'); if (lib) { lib.outerHTML = homeLibHtml(); updateRunUI(); bindTilt($('#page')); bindReveal($('#page'), true); } const td = $('#homeToday'); if (td) { td.outerHTML = todayHtml(); bindReveal($('#page'), true); } const ds = $('#homeDisc'); if (ds) { ds.outerHTML = discoverHtml(); updateRunUI(); bindReveal($('#page'), true); } else if (S.settings.homeDisc && discoverHtml()) render(true); return; }
   render(true);
 }
 function updateNav() {
@@ -1281,7 +1157,8 @@ function updateNav() {
 }
 function moveNavInd() {
   const on = $('#nav button.on'), ind = $('.nav-ind');
-  if (!on || !ind) return;
+  if (!ind) return; ind.style.opacity = on && !on.hidden ? 1 : 0;
+  if (!on || on.hidden) return;
   ind.style.transform = 'translateY(' + on.offsetTop + 'px)';
 }
 
@@ -1292,6 +1169,15 @@ function sortedGames(by) {
   else if (by === 'time') gs.sort((a, b) => (b.playSecs || 0) - (a.playSecs || 0));
   else if (by === 'added') gs.sort((a, b) => (b.added || 0) - (a.added || 0));
   else gs.sort((a, b) => (b.lastPlayed || 0) - (a.lastPlayed || 0) || (b.added || 0) - (a.added || 0));
+  return gs;
+}
+
+/* Spiele fuer Bibliothek und Startseite: Favoriten zuerst, Gesperrte oder nicht Installierte ausgeblendet (beim Suchen zaehlt alles) */
+function libGames(by, all) {
+  let gs = sortedGames(by); const st = S.settings;
+  if (!all && st.hideLock) gs = gs.filter(g => !tokLocked(g.id));
+  if (!all && st.onlyInst) gs = gs.filter(g => !builtin(g) || !SCAN[g.id] || SCAN[g.id].inst);
+  if (st.favFirst) gs = gs.filter(g => g.fav).concat(gs.filter(g => !g.fav));
   return gs;
 }
 
@@ -1343,7 +1229,8 @@ function profileMenu() {
     '<button data-pm="logout" class="danger">' + icon('logout') + 'Abmelden</button>';
   document.body.appendChild(m);
   const r = $('#profile').getBoundingClientRect();
-  m.style.left = (r.left + 6) + 'px'; m.style.bottom = (innerHeight - r.top + 8) + 'px';
+  if (S.settings.side === 'rechts') m.style.right = (innerWidth - r.right + 6) + 'px'; else m.style.left = (r.left + 6) + 'px';
+  m.style.bottom = (innerHeight - r.top + 8) + 'px';
   setTimeout(() => document.addEventListener('mousedown', pmOutside), 0);
 }
 function pmOutside(e) { if (!e.target.closest('#pmenu') && !e.target.closest('#profile')) closePMenu(); }
@@ -1379,6 +1266,7 @@ function emptyLibHtml() {
    Eine kleine Feder (pro Bild ein Stueck naeher ans Ziel) statt CSS-Uebergaengen: die wuerden bei
    jeder Mausbewegung neu starten und ruckeln. */
 const LIFT = { clean: -8, glass: -6, neon: -5, cyber: -5, retro: -4 };
+const liftNow = () => S.settings.lift ? LIFT[S.settings.tile] || -6 : 0;
 function bindTilt(root) {
   $$('.tile:not(.add)', root).forEach(t => {
     if (t.dataset.tb) return; t.dataset.tb = '1';
@@ -1401,12 +1289,12 @@ function bindTilt(root) {
       if (S.settings.anim === 'off') { Object.assign(c, g); paint(); return; }
       if (!raf) raf = requestAnimationFrame(tick);
     };
-    t.addEventListener('mouseenter', () => { g.y = LIFT[S.settings.tile] || -6; kick(); });
+    t.addEventListener('mouseenter', () => { g.y = liftNow(); kick(); });
     t.addEventListener('mousemove', e => {
       const r = t.getBoundingClientRect(), px = clamp((e.clientX - r.left) / r.width, 0, 1), py = clamp((e.clientY - r.top) / r.height, 0, 1);
       cov.style.setProperty('--mx', (px * 100) + '%'); cov.style.setProperty('--my', (py * 100) + '%');
-      if (S.settings.tilt && S.settings.anim !== 'off') { g.rx = (.5 - py) * 7; g.ry = (px - .5) * 9; }
-      g.y = LIFT[S.settings.tile] || -6;
+      if (S.settings.tilt && S.settings.anim !== 'off') { const f = [.45, 1, 2.3][S.settings.tiltStr]; g.rx = (.5 - py) * 7 * f; g.ry = (px - .5) * 9 * f; }
+      g.y = liftNow();
       kick();
     });
     t.addEventListener('mousedown', e => { if (e.button === 0) { g.s = .975; kick(); } });
@@ -1428,14 +1316,15 @@ function splitTitle(s) {
 function heroList() {
   const lib = sortedGames('recent');
   const extra = BUILTIN_GAMES.filter(b => !inLib(b.id)).map(b => catGame(b.id));
-  return lib.concat(extra).slice(0, 3);  // Wunsch (19.12.): hoechstens 3, sonst liegt die Leiste ueber dem Text
+  return lib.concat(extra).slice(0, clamp(S.settings.heroCount, 1, 3));  // Wunsch (19.12.): hoechstens 3, sonst liegt die Leiste ueber dem Text
 }
 function homeLibHtml() {
-  const gs = sortedGames('recent');
+  const gs = libGames('recent');
   let h = '<div id="homeLib"><div class="sec-h rv"><h2>Deine Bibliothek</h2><span class="cnt">' + S.games.length + ' ' + (S.games.length === 1 ? 'Spiel' : 'Spiele') + '</span>' + (S.games.length ? '<button class="more" data-go="library">Alle ansehen' + icon('chevR') + '</button>' : '') + '</div>';
-  h += gs.length ? '<div class="grid">' + gs.slice(0, 11).map(tileHtml).join('') + addTileHtml(Math.min(gs.length, 11)) + '</div>' : emptyLibHtml();
+  h += gs.length ? '<div class="grid">' + gs.slice(0, 11).map(tileHtml).join('') + (S.settings.addTile ? addTileHtml(Math.min(gs.length, 11)) : '') + '</div>' : S.games.length ? hiddenHtml() : emptyLibHtml();
   return h + '</div>';
 }
+const hiddenHtml = () => '<div class="empty"><b>Alles ausgeblendet</b>Deine Filter verstecken gerade jedes Spiel. <button class="lnk" data-settab="biblio">Einstellungen ändern</button></div>';
 function discoverHtml() {
   const list = BUILTIN_GAMES.filter(b => !inLib(b.id));
   if (!list.length) return '';
@@ -1445,16 +1334,22 @@ function discoverHtml() {
       '<button class="btn btn-play catbtn" data-play="' + esc(b.id) + '"></button></div>'; }).join('') + '</div></div>';
 }
 function renderHome(p) {
-  HERO.list = heroList();
+  const st = S.settings; HERO.list = st.homeHero ? heroList() : [];
   if (HERO.i >= HERO.list.length) HERO.i = 0;
   let h = topbarHtml('');
   const hour = new Date().getHours();
   const hi = hour < 11 ? 'Guten Morgen' : hour < 18 ? 'Hey' : 'Guten Abend';
-  h = h.replace('<div class="grow"></div>', '<div class="grow"></div><div class="greet">' + esc(hi + ', ' + S.name) + (document.body.classList.contains('xmas') ? ' 🎄' : '') + '</div>');
+  if (st.greet) h = h.replace('<div class="grow"></div>', () => '<div class="grow"></div><div class="greet">' + esc((st.greetText.trim() || hi) + ', ' + S.name) + (document.body.classList.contains('xmas') ? ' 🎄' : '') + '</div>');
   if (HERO.list.length) h += '<section class="hero" id="hero"><div class="stage"></div><div class="shade"></div><div class="hc"></div>' +
     '<div class="mute-note">' + icon('film') + 'Trailer</div><div class="picker">' +
     HERO.list.map((g, i) => '<button class="pick" data-pick="' + i + '"><img alt="" src="' + esc(art(g).hero || '') + '" data-gid="' + esc(g.id) + '" onerror="coverFail(this)"><span>' + esc(g.name) + '</span><i></i></button>').join('') + '</div></section>';
-  const played = sortedGames('recent').filter(g => g.lastPlayed).slice(0, 4);
+  const secs = { today: st.homeToday && todayHtml, cont: st.homeCont && contHtml, lib: st.homeLib && homeLibHtml, disc: st.homeDisc && discoverHtml, arc: st.homeArc && arcHomeHtml };
+  [st.homeFirst].concat(Object.keys(secs).filter(k => k !== st.homeFirst)).forEach(k => { if (secs[k]) h += secs[k](); });
+  p.innerHTML = h;
+  if (HERO.list.length) showHero(HERO.i, true);
+}
+function contHtml() {
+  const played = sortedGames('recent').filter(g => g.lastPlayed).slice(0, 4); let h = '';
   if (played.length) {
     const max = Math.max(...played.map(g => g.playSecs || 0), 1);
     h += '<div class="sec-h rv"><h2>Weiterspielen</h2></div><div class="cont">' + played.map((g, i) =>
@@ -1463,10 +1358,7 @@ function renderHome(p) {
       '<button class="qp" data-quick="' + esc(g.id) + '" aria-label="Spielen">' + icon('play') + '</button></div>' +
       '<div class="bar" style="width:' + Math.max(4, (g.playSecs || 0) / max * 100) + '%"></div></div>').join('') + '</div>';
   }
-  h += homeLibHtml();
-  h += discoverHtml();
-  p.innerHTML = h;
-  if (HERO.list.length) showHero(HERO.i, true);
+  return h;
 }
 function showHero(i, first) {
   const hero = $('#hero'); if (!hero) return;
@@ -1475,7 +1367,7 @@ function showHero(i, first) {
   stopTrailers();
   const a = art(g), stage = $('.stage', hero);
   const auto = S.settings.autoplay && S.settings.anim !== 'off';
-  let rot = 14;
+  const rot = S.settings.heroTime;   // 0 = bleibt stehen
   if (a.loop) {
     // Startseite: stummer Gameplay-Loop ohne Text (Infos stehen links)
     stage.classList.remove('tl-host');
@@ -1483,10 +1375,9 @@ function showHero(i, first) {
     const v = $('video', stage); v.muted = true;
     if (auto) v.play().catch(() => { });
     v.onerror = () => { const tr = new Trailer(stage, a.scenes.filter(s => !s.end), { captions: false, controls: false, loop: true, autoplay: auto, game: g }); TRAILERS.push(tr); };
-    rot = 16;
   } else {
     const tr = new Trailer(stage, a.scenes.filter(s => !s.end), { captions: false, controls: false, loop: true, autoplay: auto, game: g });
-    TRAILERS.push(tr); rot = Math.min(18, tr.total);
+    TRAILERS.push(tr);
   }
   const chip = RUN[g.id] ? 'Läuft gerade' : g.transient ? 'Neu für dich' : g.lastPlayed ? 'Zuletzt gespielt' : 'In deiner Bibliothek';
   $('.hc', hero).innerHTML =
@@ -1497,21 +1388,21 @@ function showHero(i, first) {
     '<button class="btn btn-ghost" data-trailer="' + esc(g.id) + '">' + icon('film') + 'Trailer ansehen</button>' +
     (g.transient ? '' : '<button class="btn btn-ghost btn-icon' + (g.fav ? ' on' : '') + '" data-fav="' + esc(g.id) + '" title="Favorit">' + icon('heart') + '</button>') + '</div>';
   hero.classList.remove('swap'); void hero.offsetWidth; if (!first) hero.classList.add('swap');
-  $$('.pick', hero).forEach((b, k) => { b.classList.toggle('on', k === i); b.style.setProperty('--rot', rot + 's'); const bar = $('i', b); bar.style.animation = 'none'; void bar.offsetWidth; bar.style.animation = ''; });
+  $$('.pick', hero).forEach((b, k) => { b.classList.toggle('on', k === i); b.style.setProperty('--rot', rot + 's'); const bar = $('i', b); bar.style.animation = 'none'; void bar.offsetWidth; if (rot) bar.style.animation = ''; });
   updateRunUI();
   scheduleHero(rot * 1000);
 }
 function scheduleHero(ms) {
   clearTimeout(HERO.timer);
-  if (HERO.list.length < 2 || !S.settings.autoplay || S.settings.anim === 'off') return;
+  if (HERO.list.length < 2 || !S.settings.heroTime || !S.settings.autoplay || S.settings.anim === 'off') return;
   HERO.left = ms; HERO.started = performance.now();
   HERO.timer = setTimeout(() => showHero((HERO.i + 1) % HERO.list.length), ms);
 }
 
 /* ================= Bibliothek ================= */
 function renderLibrary(p) {
-  let gs = sortedGames();
-  const q = Q.trim().toLowerCase();
+  const q = Q.trim().toLowerCase(), st = S.settings;
+  let gs = libGames(null, !!q);
   if (q) gs = gs.filter(g => (g.name + ' ' + (g.genre || '') + ' ' + (g.tags || []).join(' ')).toLowerCase().indexOf(q) >= 0);
   if (showFav) gs = gs.filter(g => g.fav);
   let h = topbarHtml('Bibliothek');
@@ -1521,9 +1412,13 @@ function renderLibrary(p) {
     '<div class="seg" id="viewSeg"><button data-vw="grid" class="' + (S.settings.view !== 'list' ? 'on' : '') + '" title="Kacheln">' + icon('grid') + '</button><button data-vw="list" class="' + (S.settings.view === 'list' ? 'on' : '') + '" title="Liste">' + icon('stats') + '</button></div>');
   if (!S.games.length) { p.innerHTML = h + '<div style="height:10px"></div>' + emptyLibHtml(); return; }
   h += '<div class="sec-h" style="padding-top:8px"><span class="cnt">' + gs.length + ' von ' + S.games.length + ' ' + (S.games.length === 1 ? 'Spiel' : 'Spielen') + (q ? ' · Suche: „' + esc(Q.trim()) + '“' : '') + '</span></div>';
-  if (!gs.length && (q || showFav)) h += '<div class="empty"><b>Nichts gefunden</b>Probier einen anderen Suchbegriff.</div>';
-  else if (S.settings.view === 'list') h += '<div class="list">' + gs.map(rowHtml).join('') + '</div><div style="padding:16px 32px"><button class="btn btn-ghost" data-add="1">' + icon('plus') + 'Spiel hinzufügen</button></div>';
-  else h += '<div class="grid">' + gs.map(tileHtml).join('') + (q || showFav ? '' : addTileHtml(gs.length)) + '</div>';
+  const cut = g => st.group === 'genre' ? g.genre || 'Sonstige' : !builtin(g) || (SCAN[g.id] && SCAN[g.id].inst) ? 'Installiert' : 'Noch nicht installiert';
+  const parts = st.group === 'aus' ? [['', gs]] : gs.reduce((l, g) => { const n = cut(g), x = l.find(y => y[0] === n); if (x) x[1].push(g); else l.push([n, [g]]); return l; }, []).sort((a, b) => a[0].localeCompare(b[0], 'de'));
+  const grp = (f, end) => parts.map((x, i) => (x[0] ? '<div class="lib-g"><h3>' + esc(x[0]) + '</h3><span>' + x[1].length + '</span></div>' : '') + f(x[1].map(st.view === 'list' ? rowHtml : tileHtml).join('') + (i === parts.length - 1 ? end : ''))).join('');
+  if (!gs.length && !q && !showFav) h += hiddenHtml();
+  else if (!gs.length && (q || showFav)) h += '<div class="empty"><b>Nichts gefunden</b>Probier einen anderen Suchbegriff.</div>';
+  else if (S.settings.view === 'list') h += grp(x => '<div class="list">' + x + '</div>', '') + '<div style="padding:16px 32px"><button class="btn btn-ghost" data-add="1">' + icon('plus') + 'Spiel hinzufügen</button></div>';
+  else h += grp(x => '<div class="grid">' + x + '</div>', q || showFav || !st.addTile ? '' : addTileHtml(gs.length));
   p.innerHTML = h;
   $$('#viewSeg .ic').forEach(i => { i.style.width = '16px'; i.style.height = '16px'; });
 }
@@ -1602,7 +1497,7 @@ function renderGame(p) {
   p.innerHTML = h;
   const pl = $('#player');
   if (VT_COVER === g.id) pl.style.viewTransitionName = 'gcover';
-  mountTrailer(pl, g, { autoplay: S.settings.autoplay && S.settings.anim !== 'off', muted: true, onExpand: t => theater(g, t) });
+  mountTrailer(pl, g, { autoplay: S.settings.autoplay && S.settings.anim !== 'off', muted: !S.settings.trailerSound, onExpand: t => theater(g, t) });
 }
 
 /* Trailer gross ansehen (mit Ton) */
@@ -1658,77 +1553,14 @@ function miniHtml(t) {
   return '<div class="mini" style="background:' + t.bg + '"><div class="ms" style="background:' + s1 + '"><i style="background:' + t.acc + '"></i><i style="background:' + s3 + '"></i><i style="background:' + s3 + '"></i></div>' +
     '<div class="mm"><div class="mh" style="background:' + mixHex(t.acc2, t.bg, .35) + '"><i style="background:' + t.acc + '"></i></div><div class="mt"><i style="background:' + s2 + '"></i><i style="background:' + s2 + '"></i><i style="background:' + s2 + '"></i></div></div></div>';
 }
-function seg(key, opts) {
-  return '<div class="seg" data-seg="' + key + '">' + opts.map(o => '<button data-v="' + esc(o[0]) + '" class="' + (String(S.settings[key]) === String(o[0]) ? 'on' : '') + '">' + esc(o[1]) + '</button>').join('') + '</div>';
-}
-function tog(key) { return '<button class="tog' + (S.settings[key] ? ' on' : '') + '" data-tog="' + key + '" aria-label="An/Aus"></button>'; }
 function opt(title, sub, ctrl) { return '<div class="opt"><div><b>' + title + '</b><span>' + sub + '</span></div>' + ctrl + '</div>'; }
 
-function renderSettings(p) {
-  const st = S.settings;
-  let h = '<div class="topbar"><div class="h1">Einstellungen</div><div class="grow"></div><span style="color:var(--muted);font-size:13px">Alles wird sofort übernommen und gespeichert.</span></div><div class="set">';
-  // Konto
-  h += '<div class="set-card rv" style="--i:0" id="accCard"><h3>' + icon('user') + 'Dein Konto</h3><p class="sub">Jeder, der den Launcher benutzt, hat sein eigenes Konto mit eigener Bibliothek.</p>' +
-    '<div class="acc-row">' + avatarHtml(S, 'xl') + '<div class="acc-f"><label class="field"><span>Name</span><input class="inp" data-acc="name" maxlength="24" value="' + esc(S.name) + '" spellcheck="false"></label>' +
-    '<div class="field"><span>Farbe</span><div class="colors">' + AVATAR_COLORS.map(c => '<button style="background:' + c + '" data-acolor="' + c + '" class="' + (S.color === c ? 'on' : '') + '"></button>').join('') + '</div></div></div></div>' +
-    '<div class="opts" style="margin-top:12px">' +
-    opt('Passwort', S.pw ? 'Dein Konto ist mit einem Passwort geschützt.' : 'Ohne Passwort kann jeder an diesem PC dein Konto öffnen.', '<button class="btn btn-ghost btn-sm" data-setpw="1">' + icon('lock') + (S.pw ? 'Ändern' : 'Festlegen') + '</button>') +
-    opt('Angemeldet bleiben', 'Beim nächsten Start direkt in dein Konto', '<button class="tog' + (S.remember ? ' on' : '') + '" data-accrem="1" aria-label="An/Aus"></button>') +
-    '</div><div class="acc-btns"><button class="btn btn-ghost btn-sm" data-pm="switch">' + icon('users') + 'Konto wechseln</button><button class="btn btn-ghost btn-sm" data-pm="logout">' + icon('logout') + 'Abmelden</button><div class="grow"></div><button class="btn btn-ghost btn-sm btn-danger" data-delacc="1">' + icon('trash') + 'Konto löschen</button></div></div>';
-  h += '<div class="set-card rv" style="--i:1"><h3>' + icon('dice') + 'Fertige Looks</h3><p class="sub">Ein Klick ändert Farben, Kacheln, Schrift und Hintergrund zusammen.</p><div class="themes looks">' +
-    LOOKS.map(l => '<button class="th' + (lookOn(l) ? ' on' : '') + '" data-look="' + l.id + '">' + miniHtml(THEMES.find(t => t.id === l.set.theme)) + '<b>' + esc(l.name) + icon('check') + '</b><span>' + esc(l.sub) + '</span></button>').join('') +
-    '<button class="th rnd-look" data-look="zufall"><div class="mini">' + icon('dice') + '</div><b>Überrasch mich</b><span>Jedes Mal was Neues</span></button></div></div>';
-  h += '<div class="set-card rv" style="--i:1"><h3>' + icon('sparkle') + 'Farbthema</h3><p class="sub">' + THEMES.length + ' Designs – oder misch dir deine eigenen Farben.</p><div class="themes">' +
-    THEMES.map(t => { const tt = t.custom ? Object.assign({}, t, st.custom, { light: lum(st.custom.bg) > .4 }) : t; return '<button class="th' + (st.theme === t.id ? ' on' : '') + '" data-theme="' + t.id + '">' + miniHtml(tt) + '<b>' + esc(t.name) + icon('check') + '</b></button>'; }).join('') + '</div>';
-  if (st.theme === 'eigen') h += '<div class="custom-cols">' + [['bg', 'Hintergrund'], ['acc', 'Hauptfarbe'], ['acc2', 'Zweite Farbe']].map(c => '<label><input type="color" data-col="' + c[0] + '" value="' + esc(st.custom[c[0]]) + '">' + c[1] + '</label>').join('') + '</div>';
-  h += '</div>';
-  h += '<div class="set-card rv" style="--i:2"><h3>' + icon('grid') + 'Kachel-Stil</h3><p class="sub">So sehen die Spiele in der Bibliothek aus.</p><div class="styles">' +
-    TILE_STYLES.map(s => '<button class="sty' + (st.tile === s.id ? ' on' : '') + '" data-tile-style="' + s.id + '"><div class="pv pv-' + s.id + '"><i></i><i></i></div><b>' + esc(s.name) + '</b><span>' + esc(s.sub) + '</span></button>').join('') + '</div></div>';
-  h += '<div class="set-card rv" style="--i:3"><h3>' + icon('edit') + 'Aussehen</h3><p class="sub">Größen, Ecken, Schrift und Effekte.</p><div class="opts">' +
-    opt('Kachelgröße', 'Wie groß die Cover sind', seg('tileSize', [[0, 'S'], [1, 'M'], [2, 'L'], [3, 'XL']])) +
-    opt('Ecken', 'Von kantig bis ganz rund', seg('radius', [[0, 'Kantig'], [1, 'Leicht'], [2, 'Rund'], [3, 'Extra']])) +
-    opt('Schriftart', 'Für den ganzen Launcher', '<select class="inp" data-sel="font" style="width:170px;height:38px">' + FONTS.map(f => '<option value="' + f.id + '"' + (st.font === f.id ? ' selected' : '') + '>' + f.name + '</option>').join('') + '</select>') +
-    opt('Leuchten', 'Glow um Buttons und Rahmen', '<input type="range" min="0" max="100" step="1" data-range="glow" value="' + st.glow + '" style="--p:' + st.glow + '%">') +
-    opt('Hintergrund-Effekt', 'Bewegter Hintergrund', '<select class="inp" data-sel="bgfx" style="width:170px;height:38px">' + BG_EFFECTS.map(f => '<option value="' + f.id + '"' + (st.bgfx === f.id ? ' selected' : '') + '>' + f.name + '</option>').join('') + '</select>') +
-    opt('Eigenes Hintergrundbild', st.bgimg ? 'Dein Bild ist hinter dem ganzen Launcher' : 'Such dir ein Bild von deinem PC aus', '<div class="bgbtns">' + (st.bgimg ? '<button class="btn btn-ghost btn-sm btn-icon btn-danger" data-bgdel="1" title="Bild entfernen">' + icon('trash') + '</button>' : '') + '<button class="btn btn-ghost btn-sm" data-bgpick="1">' + icon('image') + (st.bgimg ? 'Ändern' : 'Auswählen') + '</button></div>') +
-    (st.bgimg ? opt('Bild abdunkeln', 'Damit man alles gut lesen kann', '<input type="range" min="0" max="95" step="1" data-range="bgdim" value="' + st.bgdim + '" style="--p:' + st.bgdim + '%">') : '') +
-    opt('Seitenleiste', 'Breit mit Text oder nur Icons', seg('sidebar', [['wide', 'Breit'], ['compact', 'Kompakt']])) +
-    opt('Saison-Events 🎄', 'Jedes Jahr im Dezember: Schnee, Lichterkette und Weihnachtsbäume', tog('season')) +
-    '</div></div>';
-  h += '<div class="set-card rv" style="--i:4"><h3>' + icon('film') + 'Animationen und Trailer</h3><p class="sub">Für schwächere PCs kannst du hier runterschalten.</p><div class="opts">' +
-    opt('Animationen', 'Übergänge, Hover und Effekte', seg('anim', [['full', 'Voll'], ['low', 'Reduziert'], ['off', 'Aus']])) +
-    opt('3D-Kippen', 'Kacheln kippen mit der Maus', tog('tilt')) +
-    opt('Trailer automatisch abspielen', 'Auf der Startseite und der Spiel-Seite (stumm)', tog('autoplay')) +
-    '</div></div>';
-  h += '<div class="set-card rv" style="--i:5"><h3>' + icon('play') + 'Beim Spielstart</h3><p class="sub">Was der Launcher macht, während du spielst.</p><div class="opts">' +
-    opt('Launcher minimieren', 'Fenster geht in die Taskleiste', tog('minimize')) +
-    opt('Danach wieder öffnen', 'Wenn du das Spiel beendest', tog('restore')) +
-    '</div></div>';
-  h += '<div class="set-card rv" style="--i:6"><h3>' + icon('download') + 'Downloads</h3><p class="sub">Wo heruntergeladene Spiele gespeichert werden.</p><div class="dloc">' + icon('hdd') + '<div><b>' + esc(installRoot()) + '</b><span>' + (ROOT.installDir ? 'Eigener Ordner. Schon installierte Spiele bleiben im alten Ordner.' : 'Standard: neben dem Launcher') + '</span></div>' +
-    '<button class="btn btn-ghost btn-sm" data-opendir="1">' + icon('folder') + 'Öffnen</button><button class="btn btn-ghost btn-sm" data-pickdir="1">' + icon('edit') + 'Ändern</button>' + (ROOT.installDir ? '<button class="btn btn-ghost btn-sm" data-resetdir="1">' + icon('replay') + 'Standard</button>' : '') + '</div></div>';
-  h += '<div class="set-card share-card rv" style="--i:7"><h3>' + icon('share') + 'Launcher teilen</h3><p class="sub">Erstellt eine ZIP-Datei auf deinem Desktop: Launcher + alle Spiele zum Herunterladen – aber ohne deine Konten, Spielzeiten und installierten Spiele. Wer sie bekommt, muss sich beim ersten Start ein Konto erstellen.</p>' +
-    '<div class="share-row"><button class="btn btn-play" data-share="1" style="text-transform:none;letter-spacing:.02em">' + icon('share') + 'ZIP für Freunde erstellen</button><div class="share-prog" id="shareProg"><div class="dbar"><i></i></div><span></span></div></div></div>';
-  h += '<div class="set-card rv" style="--i:8"><div class="about"><span class="logo-mark" data-logo></span><div style="flex:1"><b>' + esc(APP_NAME.toUpperCase()) + '</b><span>Version ' + esc(VERSION) + ' · Dein eigener Spiele-Launcher</span></div>' +
-    (UPD_URL ? '<button class="btn btn-ghost btn-sm" data-chkupd="1">' + icon('refresh') + 'Nach Updates suchen</button>' : '') +
-    '<button class="btn btn-ghost btn-sm" data-report="1">' + icon('upload') + 'Problem melden</button>' +
-    '<button class="btn btn-ghost btn-sm" data-opendata="1">' + icon('folder') + 'Daten-Ordner</button><button class="btn btn-ghost btn-sm btn-danger" data-reset="1">' + icon('replay') + 'Design zurücksetzen</button></div></div>';
-  h += '</div>';
-  p.innerHTML = h;
-  fillLogos(p);
-  paintShare();
-}
 function paintShare() {
   const el = $('#shareProg'); if (!el) return;
   el.classList.toggle('on', !!SHARE);
   const btn = $('[data-share]'); if (btn) btn.disabled = !!SHARE;
   if (SHARE) { const pc = SHARE.total ? SHARE.done / SHARE.total * 100 : 0; $('i', el).style.width = pc + '%'; $('span', el).textContent = 'ZIP wird erstellt … ' + Math.floor(pc) + ' %'; }
 }
-function setSetting(k, v) {
-  S.settings[k] = v;
-  applySettings(); save(); checkAch();
-  if (page.name === 'settings') render(true); else renderSidebar();
-}
-
 /* ================= Dialoge ================= */
 function modal(html, mount, cls) {
   const root = $('#modal-root');
@@ -1736,7 +1568,7 @@ function modal(html, mount, cls) {
   bg.className = 'modal-bg';
   bg.innerHTML = '<div class="modal ' + (cls || '') + '">' + html + '</div>';
   root.appendChild(bg);
-  const close = () => { if (bg.classList.contains('out')) return; bg.classList.add('out'); setTimeout(() => bg.remove(), 260); };
+  const close = () => { if (bg.classList.contains('out')) return; bg.classList.add('out'); setTimeout(() => bg.remove(), 260); if (bg._gone) bg._gone(); };   // _gone: wird beim Zumachen gerufen
   bg._close = close;
   bg.addEventListener('mousedown', e => { if (e.target === bg) close(); });
   $$('[data-close]', bg).forEach(b => b.onclick = close);
@@ -1976,12 +1808,17 @@ async function authAction(a, el) {
     return;
   }
 }
+/* Seite, die man nach dem Anmelden zuerst sieht */
+function firstPage() {
+  const k = S.settings.startPage; if (k !== 'last') return { name: k, id: null };
+  const g = sortedGames('recent')[0]; return g && g.lastPlayed ? { name: 'game', id: g.id } : { name: 'home', id: null };
+}
 function enterApp(acc, picks) {
   S = acc; ROOT.last = acc.id; save();
   document.body.classList.remove('authing');
   applySettings();
   buildChrome();
-  page = { name: 'home', id: null };
+  page = firstPage();
   const el = $('#auth');
   el.classList.add('out');
   setTimeout(() => { el.classList.add('hidden'); el.innerHTML = ''; }, TEST ? 0 : 650);
@@ -1999,7 +1836,7 @@ function enterApp(acc, picks) {
     // erst wenn die Spiele gescannt sind und die Update-Liste da ist (dann kommt gleich die neueste Version)
     const ready = () => scanned && (ONLINE_DONE || !UPD_URL || !host.ok);
     if (ready()) go2(); else { const t0 = Date.now(); const iv = setInterval(() => { if (ready() || (scanned && Date.now() - t0 > 9000)) { clearInterval(iv); go2(); } }, 120); setTimeout(() => clearInterval(iv), 20000); }
-  } else toast('Willkommen' + (acc.games.length ? ' zurück' : '') + ', ' + acc.name + '!', document.body.classList.contains('xmas') ? 'Frohe Weihnachten 🎄' : 'Viel Spaß beim Zocken.', 'user');
+  } else toast('Willkommen' + (acc.games.length ? ' zurück' : '') + ', ' + acc.name + '!', document.body.classList.contains('xmas') ? 'Frohe Weihnachten 🎄' : 'Viel Spaß beim Zocken.', 'user', false, 'hello');
   if (TEST) host.send({ t: 'log', msg: 'entered ' + acc.name });
   setTimeout(resumePartials, 1500);
   FR.start().catch(e => tlog('Freunde: ' + (e && e.message || e)));
@@ -2131,22 +1968,30 @@ async function uploadErr(bg, o) {
 }
 
 /* ================= Toasts ================= */
-function toast(title, sub, ic, err) {
+/* cat: hello, play, ach, quest, upd, fr, inv, dl = kann man in den Einstellungen abschalten. Ohne cat ist es die Antwort auf einen Klick, die kommt immer. */
+const TOAST_SET = { hello: 'nHello', play: 'nPlay', ach: 'nAch', quest: 'nQuest', upd: 'nUpd', fr: 'nFriends', inv: 'nInv' };
+const toastOff = cat => !!(S && cat && (S.settings.dnd || (TOAST_SET[cat] && !S.settings[TOAST_SET[cat]])));
+function toast(title, sub, ic, err, cat) {
+  if (!err && toastOff(cat)) return;
+  const st = S ? S.settings : DEFAULT_SETTINGS; if (err || st.sfxToast) SFX.play(err ? 'err' : 'toast');
   const t = document.createElement('div');
-  const ms = err ? 6000 : 3800;
+  const ms = Math.round((err ? 6000 : 3800) * [.55, 1, 2.2][st.toastTime]);
   t.className = 'toast' + (err ? ' err' : '');
   t.style.setProperty('--life', ms + 'ms');
   t.innerHTML = '<span class="ti">' + icon(ic || 'check') + '</span><div><b>' + esc(title) + '</b>' + (sub ? '<span>' + esc(sub) + '</span>' : '') + '</div><i class="tl-life"></i>';
   $('#toasts').appendChild(t);
-  const all = $$('.toast:not(.out)', $('#toasts')); if (all.length > 4) { all[0].classList.add('out'); setTimeout(() => all[0].remove(), 360); }
+  const all = $$('.toast:not(.out):not(.fr-inv)', $('#toasts')); all.slice(0, Math.max(0, all.length - st.toastMax)).forEach(x => { x.classList.add('out'); setTimeout(() => x.remove(), 360); });
   setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), 360); }, ms);
 }
 
 /* ================= Klicks (eine zentrale Stelle) ================= */
 document.addEventListener('click', e => {
   const el = e.target.closest('#sbDc,[data-au],[data-aulogin],[data-auc],[data-aupick],#auRem,[data-play],[data-quick],[data-open],[data-go],[data-add],[data-own],[data-catinfo],[data-fav],[data-edit],[data-remove],[data-uninst],[data-update],[data-playold],[data-folder],[data-trailer],[data-pick],[data-back],[data-shot],[data-alt],[data-theme],[data-tile-style],[data-seg] button,[data-tog],[data-reset],[data-opendata],[data-fv],[data-vw],[data-win],[data-dlpause],[data-dlcancel],[data-pickdir],[data-opendir],[data-resetdir],[data-share],[data-selfupd],[data-chkupd],[data-report],[data-pm],[data-acolor],[data-accrem],[data-setpw],[data-delacc],#sbAdd,#profile');
-  if (!el) return;
+  if (!el || el.closest('#setPrev')) return;   // die Vorschau in den Einstellungen ist nur zum Anschauen
   const d = el.dataset;
+  if (d.win === 'close' && S && S.settings.askClose && !$('.ask-close:not(.out)')) {   // zweites Mal auf X = wirklich zu
+    confirmBox('Launcher schließen?', DL.cur ? 'Dein Download macht dann Pause und geht beim nächsten Start weiter.' : 'Spiele, die gerade laufen, bleiben offen.', 'Schließen', () => host.send({ t: 'close' })); $('#modal-root').lastChild.classList.add('ask-close'); return;
+  }
   if (d.win) { host.send({ t: d.win }); return; }
   // Anmelde-Bildschirm
   if (d.au) { authAction(d.au, el); return; }
@@ -2187,20 +2032,19 @@ document.addEventListener('click', e => {
   if (d.alt != null && el.classList.contains('alt')) { const g = gameById(page.id); play(g, altList(g)[+d.alt]); return; }
   if (d.theme) { setSetting('theme', d.theme); return; }
   if (d.tileStyle) { setSetting('tile', d.tileStyle); return; }
-  if (el.parentNode && el.parentNode.dataset && el.parentNode.dataset.seg) { const k = el.parentNode.dataset.seg, raw = el.dataset.v; setSetting(k, /^\d+$/.test(raw) ? +raw : raw); return; }
+  if (el.parentNode && el.parentNode.dataset && el.parentNode.dataset.seg) { const k = el.parentNode.dataset.seg, o = setOpts(SETK[k]).find(x => String(x[0]) === el.dataset.v); if (o) setSetting(k, o[0]); return; }
   if (d.tog) { setSetting(d.tog, !S.settings[d.tog]); return; }
   if (d.reset) {
-    confirmBox('Design zurücksetzen?', 'Farben, Kachel-Stil und alle Aussehen-Einstellungen gehen zurück auf Eisblau Frost + Clean. Deine Spiele und Spielzeiten bleiben.', 'Zurücksetzen', () => {
-      const keep = { sort: S.settings.sort, view: S.settings.view, vol: S.settings.vol };
-      S.settings = Object.assign(newSettings(), keep);
-      applySettings(); save(); render(true); toast('Design zurückgesetzt', 'Eisblau Frost + Clean', 'replay');
+    confirmBox('Alles zurücksetzen?', 'Alle Einstellungen gehen zurück auf den Standard. Deine Spiele, Spielzeiten, Tokens und gespeicherten Looks bleiben. Mit „Rückgängig“ kannst du es gleich wieder zurückholen.', 'Zurücksetzen', () => {
+      undoPush('reset'); undoKey = ''; S.settings = newSettings();
+      applySettings(); save(); renderSidebar(); render(true); toast('Alles zurückgesetzt', 'Mit „Rückgängig“ holst du es wieder.', 'replay');
     });
     return;
   }
   if (d.opendata) { host.send({ t: 'openData' }); return; }
   if (d.fv) { showFav = d.fv === '1'; render(true); return; }
   if (d.vw) { S.settings.view = d.vw; save(); render(true); return; }
-  if (d.dlpause) { dlPause(); return; }
+  if (d.dlpause) { DL_HOLD = false; dlPause(); return; }
   if (d.dlcancel) { dlCancel(d.dlcancel); return; }
   if (d.opendir) { host.send({ t: 'openFolder', path: installRoot() }); return; }
   if (d.pickdir) { host.ask({ t: 'pickDir' }).then(r => { if (r && r.path) { ROOT.installDir = r.path; save(); scan(); render(true); toast('Speicherort geändert', r.path, 'hdd'); } }); return; }
@@ -2211,6 +2055,9 @@ document.addEventListener('click', e => {
   if (d.setpw) { pwDialog(); return; }
   if (d.delacc) { deleteAccount(); return; }
   if (d.go) { closeModals(); go(d.go); return; }
+  if (d.open && S.settings.tileClick === 'play' && el.matches('.tile,.row')) {   // direkt spielen, wenn es geht (die Seite gibt es dann per Rechtsklick)
+    const g = gameById(d.open), gs = g && !tokLocked(g.id) ? gstate(g) : ''; if (gs === 'ready' || gs === 'update' || gs === 'running') { play(g); return; }
+  }
   if (d.open) { const cov = el.classList.contains('tile') ? $('.cov', el) : null; closeModals(); go('game', d.open, cov); return; }
 });
 document.addEventListener('input', e => {
@@ -2223,15 +2070,12 @@ document.addEventListener('input', e => {
     else { render(true); const n = $('#q'); n.focus(); n.setSelectionRange(Q.length, Q.length); }
     return;
   }
-  if (t.dataset.range) { t.style.setProperty('--p', t.value + '%'); S.settings[t.dataset.range] = +t.value; applySettings(); save(); return; }
-  if (t.dataset.col) { S.settings.custom[t.dataset.col] = t.value; applySettings(); save(); const m = t.closest('.set-card') && $('.th.on .mini', t.closest('.set-card')); if (m) m.outerHTML = miniHtml(Object.assign({}, THEMES.find(x => x.custom), S.settings.custom, { light: lum(S.settings.custom.bg) > .4 })); return; }
   if (t.dataset.acc === 'name') { const v = t.value.trim(); if (v) { S.name = v; save(); renderSidebar(); const av = $('#accCard .avatar'); if (av && !plusOf().av) av.textContent = v.charAt(0).toUpperCase(); } return; }
 });
 document.addEventListener('change', e => {
   const t = e.target;
   if (!S) return;
   if (t.id === 'sortSel') { S.settings.sort = t.value; save(); render(true); return; }
-  if (t.dataset.sel) { setSetting(t.dataset.sel, t.value); return; }
 });
 document.addEventListener('keydown', e => {
   if (e.key === 'Enter' && $('#auth:not(.hidden)')) {
@@ -2254,7 +2098,7 @@ document.addEventListener('keydown', e => {
 
 /* Wellen-Effekt beim Klicken */
 document.addEventListener('pointerdown', e => {
-  if (S && S.settings.anim === 'off') return;
+  if (S && (S.settings.anim === 'off' || S.settings.clickFx !== 'welle')) return;
   const b = e.target.closest('.btn,.playbtn,.nav button,.sb-add,.acard,.fpick,.own,#profile'); if (!b) return;
   const r = b.getBoundingClientRect(), s = Math.max(r.width, r.height) * 2.2;
   const sp = document.createElement('span'); sp.className = 'rip';
@@ -2286,7 +2130,10 @@ $('.tb-drag').addEventListener('dblclick', () => host.send({ t: 'max' }));
 $$('.rz').forEach(z => z.addEventListener('mousedown', e => { if (e.button === 0) host.send({ t: 'resize', ht: +z.dataset.ht }); }));
 function setMaxIcon(max) { const b = $('[data-win="max"]'); if (b) { b.innerHTML = icon(max ? 'restore' : 'max'); b.title = max ? 'Verkleinern' : 'Maximieren'; } }
 
-document.addEventListener('contextmenu', e => { if (!/INPUT|TEXTAREA/.test(e.target.tagName)) e.preventDefault(); });
+document.addEventListener('contextmenu', e => {
+  if (!/INPUT|TEXTAREA/.test(e.target.tagName)) e.preventDefault();
+  const t = S && e.target.closest('[data-tile][data-open]'); if (t && !t.closest('#setPrev,.modal-bg')) go('game', t.dataset.open);   // Rechtsklick = Seite vom Spiel
+});
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) TRAILERS.forEach(t => { t._was = t.playing; t.pause(); });
   else TRAILERS.forEach(t => { if (t._was) t.play(); });
@@ -2317,6 +2164,7 @@ function start(raw) {
   else if (last && last.remember) enterApp(last);
   else showAuth('login');
   save();
+  if (last && last.settings.startMax && !document.body.classList.contains('maxed')) { if (TEST) host.send({ t: 'log', msg: 'startMax' }); else host.send({ t: 'max' }); }
   if (!S) scan();
   const sp = $('#splash');
   setTimeout(() => sp.classList.add('gone'), TEST || (S && S.settings.anim === 'off') ? 0 : 1250);

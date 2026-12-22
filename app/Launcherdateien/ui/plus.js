@@ -11,10 +11,12 @@ const RANKS = [[1, 'Neuling'], [3, 'Zocker'], [6, 'Profi'], [10, 'Veteran'], [15
 function plusOf(a) {
   a = a || S; if (!a) return null;
   const p = a.plus = a.plus && typeof a.plus === 'object' ? a.plus : {};
-  const d = { xp: 0, ach: {}, days: {}, quests: 0, best: 0, runs: 0, looks: {}, av: '', frame: '', invites: 0 };
+  const d = { xp: 0, ach: {}, days: {}, quests: 0, best: 0, runs: 0, looks: {}, av: '', frame: '', invites: 0, arc: {}, gift: null };
   for (const k in d) if (p[k] == null) p[k] = d[k];
   const t = dayKey();
   if (!p.day || p.day.d !== t) p.day = { d: t, secs: 0, games: {}, starts: 0, long: 0, mini: 0, runs: 0, rand: 0, trailer: 0, xpMini: 0, done: [] };
+  if (!p.day.arc) p.day.arc = {};
+  if (!p.gift || typeof p.gift !== 'object') p.gift = { d: '', n: 0 };
   return p;
 }
 function dayKey(ts) { const d = ts ? new Date(ts) : new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
@@ -35,7 +37,7 @@ function checkLevel() {
   if (p.lvl && v.l > p.lvl) {
     const fr = FRAMES.filter(f => f[2] > p.lvl && f[2] <= v.l).pop(), n = (v.l - p.lvl) * TOK_LEVEL;
     p.lvl = v.l; tokAdd(S, n);
-    toast('Level ' + v.l + ' erreicht!', '+' + n + ' Tokens · ' + (fr ? 'Neuer Rahmen im Profil: ' + fr[1] : 'Rang: ' + v.rank), 'sparkle'); burst();
+    toast('Level ' + v.l + ' erreicht!', '+' + n + ' Tokens · ' + (fr ? 'Neuer Rahmen im Profil: ' + fr[1] : 'Rang: ' + v.rank), 'sparkle', false, 'ach'); burst();
   } else if (!p.lvl) { p.lvl = v.l; save(); }
 }
 function addXp(n) { plusOf().xp += Math.round(n); save(); }
@@ -78,7 +80,15 @@ const ACHS = [
   { id: 'mini3000', e: '🌌', n: 'Herr der Galaxie', s: '3000 Punkte in Sternenjagd', xp: 150, g: c => [c.p.best, 3000] },
   { id: 'friend1', e: '🤝', n: 'Nicht allein', s: 'Füge einen Freund hinzu', xp: 40, g: c => [c.fr, 1] },
   { id: 'friend5', e: '🎉', n: 'Squad', s: 'Hab 5 Freunde', xp: 100, g: c => [c.fr, 5] },
-  { id: 'invite', e: '📨', n: 'Komm rein!', s: 'Lade einen Freund in ein Spiel ein', xp: 20, g: c => [c.p.invites, 1] }
+  { id: 'invite', e: '📨', n: 'Komm rein!', s: 'Lade einen Freund in ein Spiel ein', xp: 20, g: c => [c.p.invites, 1] },
+  { id: 'arcAll', e: '🕹️', n: 'Arcade-König', s: 'Spiel jedes Mini-Spiel einmal', xp: 60, g: c => [ARC.filter(a => a.id === 'stern' ? c.p.runs : (c.p.arc[a.id] || {}).n).length, ARC.length] },
+  { id: 'snake300', e: '🐍', n: 'Riesenschlange', s: '300 Punkte in Snake', xp: 60, g: () => [arcRec('snake'), 300] },
+  { id: 'turm25', e: '🏗️', n: 'Wolkenkratzer', s: '25 Etagen im Turmbau', xp: 60, g: () => [arcRec('turm'), 25] },
+  { id: 'zahl', e: '🔢', n: 'Zahlenmeister', s: 'Schaff die 2048er-Kachel', xp: 120, g: c => [(c.p.arc.zahl || {}).m || 0, 2048] },
+  { id: 'vier3', e: '🧠', n: 'Schlauer als der PC', s: 'Gewinn 3 Mal hintereinander Vier gewinnt', xp: 60, g: () => [arcRec('vier'), 3] },
+  { id: 'gift7', e: '🎁', n: 'Geschenke-Fan', s: 'Hol 7 Tagesgeschenke ab', xp: 50, g: c => [c.p.gift.n, 7] },
+  { id: 'tuner', e: '🔧', n: 'Bastler', s: 'Stell 12 Einstellungen anders ein', xp: 40, g: () => [Object.keys(DEFAULT_SETTINGS).filter(k => k !== 'vol' && JSON.stringify(S.settings[k]) !== JSON.stringify(DEFAULT_SETTINGS[k])).length, 12] },
+  { id: 'myLook', e: '💾', n: 'Eigene Kollektion', s: 'Speicher einen eigenen Look', xp: 20, g: () => [(S.looks || []).length, 1] }
 ];
 function checkAch() {
   if (!S) return;
@@ -86,8 +96,8 @@ function checkAch() {
   if (neu.length) {
     neu.forEach(a => { c.p.ach[a.id] = Date.now(); });
     save();
-    if (neu.length > 2) toast(neu.length + ' Erfolge freigeschaltet!', neu.map(a => a.n).slice(0, 4).join(', ') + (neu.length > 4 ? ' …' : ''), 'trophy');
-    else neu.forEach(a => toast(a.e + ' ' + a.n, a.s + ' · +' + a.xp + ' XP', 'trophy'));
+    if (neu.length > 2) toast(neu.length + ' Erfolge freigeschaltet!', neu.map(a => a.n).slice(0, 4).join(', ') + (neu.length > 4 ? ' …' : ''), 'trophy', false, 'ach');
+    else neu.forEach(a => toast(a.e + ' ' + a.n, a.s + ' · +' + a.xp + ' XP', 'trophy', false, 'ach'));
     if (page.name === 'profile') refreshSoft();
   }
   checkLevel();
@@ -96,7 +106,8 @@ function checkAch() {
 /* ---------- Tagesaufgaben: jeden Tag 3 neue, fuer alle gleich ---------- */
 const QUESTS = [
   [{ id: 'p15', n: 'Spiele 15 Minuten', xp: 40, g: d => [d.secs / 60, 15] }, { id: 'p30', n: 'Spiele 30 Minuten', xp: 60, g: d => [d.secs / 60, 30] }, { id: 's3', n: 'Starte 3 Mal ein Spiel', xp: 40, g: d => [d.starts, 3] }],
-  [{ id: 'm300', n: 'Hol 300 Punkte in Sternenjagd', xp: 40, g: d => [d.mini, 300] }, { id: 'm3', n: 'Spiel 3 Runden Sternenjagd', xp: 30, g: d => [d.runs, 3] }, { id: 'm700', n: 'Hol 700 Punkte in Sternenjagd', xp: 60, g: d => [d.mini, 700] }],
+  [{ id: 'm300', n: 'Hol 300 Punkte in Sternenjagd', xp: 40, g: d => [d.mini, 300] }, { id: 'm3', n: 'Spiel 3 Runden Sternenjagd', xp: 30, g: d => [d.runs, 3] }, { id: 'm700', n: 'Hol 700 Punkte in Sternenjagd', xp: 60, g: d => [d.mini, 700] },
+    { id: 'a2', n: 'Spiel 2 verschiedene Mini-Spiele', xp: 40, g: d => [Object.keys(d.arc || {}).length, 2] }, { id: 'sn', n: 'Hol 120 Punkte in Snake', xp: 40, g: d => [(d.arc || {}).snake || 0, 120] }, { id: 'tu', n: 'Bau 12 Etagen im Turmbau', xp: 40, g: d => [(d.arc || {}).turm || 0, 12] }, { id: 'bl', n: 'Hol 400 Punkte im Blockbrecher', xp: 40, g: d => [(d.arc || {}).block || 0, 400] }],
   [{ id: 'g2', n: 'Spiele 2 verschiedene Spiele', xp: 50, g: d => [Object.keys(d.games).length, 2] }, { id: 'rnd', n: 'Lass den Launcher ein Spiel aussuchen', xp: 20, g: d => [d.rand, 1] }, { id: 'tr', n: 'Schau dir einen Trailer an', xp: 20, g: d => [d.trailer, 1] }]
 ];
 function questsToday() {
@@ -110,7 +121,7 @@ function checkQuests() {
     const v = q.g(d);
     if (v[0] < v[1] || d.done.indexOf(q.id) >= 0) return;
     d.done.push(q.id); p.quests++; p.xp += q.xp; tokAdd(S, TOK_QUEST);
-    toast('Aufgabe geschafft!', q.n + ' · +' + q.xp + ' XP, +' + TOK_QUEST + ' Tokens', 'check');
+    toast('Aufgabe geschafft!', q.n + ' · +' + q.xp + ' XP, +' + TOK_QUEST + ' Tokens', 'check', false, 'quest');
   });
   checkAch();
 }
@@ -144,7 +155,7 @@ function renderProfile(p) {
   h += '<div class="set-card rv"><h3>' + icon('stats') + 'Deine Woche</h3><p class="sub">Spielzeit der letzten 7 Tage: ' + esc(fmtPlay(days.reduce((n, d) => n + d.s, 0), true)) + '</p><div class="week">' +
     days.map(d => '<div class="' + (d.today ? 'today' : '') + '" title="' + esc(fmtPlay(d.s, true)) + '"><span>' + (d.s >= 60 ? esc(fmtPlay(d.s, true).replace(' Min.', ' m').replace(' Std.', ' h')) : '') + '</span><i style="height:' + Math.max(3, d.s / mx * 100).toFixed(0) + '%"></i><b>' + esc(d.n) + '</b></div>').join('') + '</div></div></div>';
   h += '<div class="pf-two"><button class="pf-act rv" data-px="random"><span>🎲</span><div><b>Was soll ich zocken?</b><i>Der Launcher sucht dir ein Spiel aus</i></div>' + icon('chevR') + '</button>' +
-    '<button class="pf-act rv" data-px="mini"><span>🌟</span><div><b>Sternenjagd</b><i>' + (x.best ? 'Dein Rekord: ' + x.best + ' Punkte' : 'Mini-Spiel für zwischendurch') + '</i></div>' + icon('chevR') + '</button></div>';
+    '<button class="pf-act rv" data-go="arcade"><span>🕹️</span><div><b>Arcade</b><i>' + ARC.length + ' Mini-Spiele für zwischendurch</i></div>' + icon('chevR') + '</button></div>';
   h += '<div class="set-card rv"><h3>' + icon('trophy') + 'Erfolge</h3><p class="sub">' + have + ' von ' + ACHS.length + ' geschafft</p><div class="achs">' + ACHS.slice().sort((a, b) => (x.ach[b.id] ? 1 : 0) - (x.ach[a.id] ? 1 : 0)).map(a => {
     const ok = x.ach[a.id], g = a.g(c);
     return '<div class="ach' + (ok ? ' ok' : '') + '"><span>' + a.e + '</span><div><b>' + esc(a.n) + '</b><i>' + esc(a.s) + '</i>' + (ok ? '<em>' + esc(fmtDate(ok)) + ' · +' + a.xp + ' XP</em>' : bar(g[0], g[1])) + '</div></div>';
@@ -162,8 +173,8 @@ document.addEventListener('click', e => {
   else if (d.pav != null) { p.av = d.pav; save(); render(true); }
   else if (d.pfr != null) { p.frame = d.pfr; save(); render(true); }
   else if (d.look) applyLook(d.look);
-  else if (d.bgpick) host.ask({ t: 'pickImage', id: 'hintergrund-' + S.id }).then(r => { if (r && r.url) { S.settings.bgimg = r.url; applySettings(); save(); render(true); checkAch(); } });
-  else if (d.bgdel) { S.settings.bgimg = ''; applySettings(); save(); render(true); }
+  else if (d.bgpick) host.ask({ t: 'pickImage', id: 'hintergrund-' + S.id }).then(r => { if (r && r.url && S) setSetting('bgimg', r.url); });
+  else if (d.bgdel) setSetting('bgimg', '');
 });
 /* Zufalls-Look: irgendein Thema, Stil, Schrift und Effekt zusammengewuerfelt */
 function randomLook() {
@@ -172,8 +183,8 @@ function randomLook() {
 }
 function applyLook(id) {
   const l = id === 'zufall' ? randomLook() : LOOKS.find(x => x.id === id); if (!l) return;
-  Object.assign(S.settings, l.set); if (id !== 'zufall') plusOf().looks[id] = 1;
-  applySettings(); save(); render(true); checkAch();
+  undoPush('look'); undoKey = ''; Object.assign(S.settings, l.set); if (id !== 'zufall') plusOf().looks[id] = 1;
+  applySettings(); save(); checkAch(); if (page.name === 'settings') { paintPrev(); syncSet(); } else render(true);
   toast('Look: ' + l.name, l.sub, 'sparkle');
 }
 const lookOn = l => Object.keys(l.set).every(k => S.settings[k] === l.set[k]);
@@ -209,11 +220,10 @@ function miniGame() {
     const boom = (cx, cy, col, n) => { for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, v = 60 + Math.random() * 220; st.bits.push({ x: cx, y: cy, vx: Math.cos(a) * v, vy: Math.sin(a) * v, l: .5, c: col }); } };
     const paintTop = () => { $('[data-ms]', bg).textContent = Math.floor(st.score); $('[data-ml]', bg).textContent = '❤️'.repeat(Math.max(0, st.lives)) + '🖤'.repeat(3 - Math.max(0, st.lives)); };
     const end = () => {
-      st.on = false; const sc = Math.floor(st.score), p = plusOf(), rec = sc > p.best, xp = Math.min(Math.floor(sc / 25), Math.max(0, 120 - p.day.xpMini));
-      p.best = Math.max(p.best, sc); p.runs++; p.day.runs++; p.day.mini = Math.max(p.day.mini, sc); p.day.xpMini += xp; p.xp += xp; save();
+      st.on = false; const sc = Math.floor(st.score), p = plusOf(), rec = sc > p.best, xp = Math.min(Math.floor(sc / 25) * (arcToday() === 'stern' ? 2 : 1), Math.max(0, ARC_XP - p.day.xpMini));
+      p.best = Math.max(p.best, sc); p.runs++; p.day.runs++; p.day.mini = Math.max(p.day.mini, sc); p.day.arc.stern = Math.max(p.day.arc.stern || 0, sc); p.day.xpMini += xp; p.xp += xp; save();
       over.innerHTML = '<h2>' + (rec ? 'Neuer Rekord!' : 'Vorbei') + '</h2><p><b class="mg-sc">' + sc + '</b> Punkte' + (xp ? ' · +' + xp + ' XP' : '') + '</p><button class="btn btn-play" data-mgo>' + icon('refresh') + 'Nochmal</button>';
       over.hidden = false; $('.mg-top em', bg).textContent = 'Rekord ' + p.best; if (rec && sc > 100) burst(); bind(); checkQuests();
-      if (page.name === 'profile') setTimeout(() => { if (page.name === 'profile') render(true); }, 50);
     };
     const step = dt => {
       const s = st, sp = 1 + Math.min(1.9, s.t / 55); s.t += dt; s.safe = Math.max(0, s.safe - dt);
@@ -260,7 +270,7 @@ function miniGame() {
     const kd = e => { const k = e.key.length === 1 ? e.key.toLowerCase() : e.key; if (/^(ArrowLeft|ArrowRight|a|d)$/.test(k)) { keys[k] = e.type === 'keydown'; e.preventDefault(); } };
     const stop = () => { cancelAnimationFrame(raf); removeEventListener('keydown', kd); removeEventListener('keyup', kd); };
     const bind = () => { const b = $('[data-mgo]', over); if (b) b.onclick = () => { reset(); over.hidden = true; paintTop(); }; };
-    addEventListener('keydown', kd); addEventListener('keyup', kd);
+    addEventListener('keydown', kd); addEventListener('keyup', kd); bg._gone = arcBack;
     cv.addEventListener('mousemove', e => { const r = cv.getBoundingClientRect(); st.tx = (e.clientX - r.left) / r.width * W; });
     reset(); st.on = false; bind(); raf = requestAnimationFrame(loop);
     if (TEST) window.__mini = { end: n => { reset(); st.score = n; end(); }, start: () => { reset(); over.hidden = true; }, st: () => st };

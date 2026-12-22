@@ -244,7 +244,7 @@ const FR = {
     if (d.out.some(x => x.code === code)) { await this.befriend(r); return; }   // wir wollten beide
     if (d.inq.length >= 20) return;
     d.inq.push(r); save(); this.paint();
-    toast('Neue Freundschaftsanfrage', r.n + ' möchte mit dir befreundet sein.', 'users');
+    toast('Neue Freundschaftsanfrage', r.n + ' möchte mit dir befreundet sein.', 'users', false, 'fr');
   },
   async befriend(r) {
     const d = this.d, o = d.out.find(x => x.code === r.code);
@@ -252,7 +252,7 @@ const FR = {
     if (o) this.pub('titan/f1/i/' + (await FC.codeKeys(o.code)).h + '/' + o.n, null, true);
     if (!d.list.some(x => x.code === r.code)) d.list.push({ code: r.code, p: r.p, acc: r.acc, q: r.q || 0, n: r.n, av: r.av, c: r.c, fr: r.fr, lv: r.lv, ach: 0, best: 0, wk: 0, seen: 0, since: Date.now() });
     save(); await this.watch(r); await this.presence();
-    toast('Neuer Freund: ' + r.n, 'Ihr seht jetzt, wann der andere online ist.', 'users'); burst(); checkAch(); this.paint();
+    toast('Neuer Freund: ' + r.n, 'Ihr seht jetzt, wann der andere online ist.', 'users', false, 'fr'); burst(); checkAch(); this.paint();
   },
   async onPair(code, u, kept) {
     const d = this.d, f = d.list.find(x => x.code === code), o = f ? null : d.out.find(x => x.code === code);
@@ -262,13 +262,13 @@ const FR = {
     if (o) { if (!m.bye && m.acc === o.n) { await this.befriend(frFace({ code, p: o.p, q }, m)); await this.onPair(code, u, kept); } return; }
     if (q < (f.q || 0)) return;
     f.q = q;
-    if (m.bye) { this.drop(f); toast(f.n + ' ist nicht mehr in deiner Liste', 'Die Freundschaft wurde beendet.', 'users'); return; }
+    if (m.bye) { this.drop(f); toast(f.n + ' ist nicht mehr in deiner Liste', 'Die Freundschaft wurde beendet.', 'users', false, 'fr'); return; }
     const was = this.isOn(f), known = !!this.st[code], now = Date.now(), at = kept ? Math.min(now, frNum(m.t, 9e15)) : now;
     frFace(f, m); f.ach = frNum(m.ach, 999); f.best = frNum(m.best, 999999); f.wk = frNum(m.wk, 604800);
     this.st[code] = { on: !!m.on, at, g: m.g === 'x' ? 'x' : catalog(m.g) ? m.g : '' };
     if (m.on || !f.seen) f.seen = Math.max(f.seen || 0, at);
     save(); this.paint();
-    if (!was && this.isOn(f) && (known || now - this.upAt > 15000) && !Object.keys(RUN).length && !f.mute) toast(f.n + ' ist online', this.st[code].g ? this.doing(f) : 'Lust, was zusammen zu zocken?', 'users');
+    if (!was && this.isOn(f) && (known || now - this.upAt > 15000) && !Object.keys(RUN).length && !f.mute) toast(f.n + ' ist online', this.st[code].g ? this.doing(f) : 'Lust, was zusammen zu zocken?', 'users', false, 'fr');
   },
   async onEvent(code, u) {
     const f = this.d.list.find(x => x.code === code); if (!f) return;
@@ -278,7 +278,7 @@ const FR = {
     f.qe = q; save();
     if (f.mute || now - (s.ev || 0) < 2000) return;
     s.ev = now;
-    if (m.k === 're' && FR_REACT[m.r]) toast(f.n + ': ' + FR_REACT[m.r], '', 'chat');
+    if (m.k === 're' && FR_REACT[m.r]) toast(f.n + ': ' + FR_REACT[m.r], '', 'chat', false, 'fr');
     if (m.k === 'inv') {
       const b = catalog(m.g); if (!b || !b.mp) return;
       const i = { id: 'i' + q, code, g: b.id, room: String(m.room || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8), at: now };
@@ -340,6 +340,7 @@ const FR = {
     const j = $('#frCode'); if (j && v) j.value = v; if (j && foc) j.focus();
   },
   invToast(f, b, i) {
+    if (toastOff('inv')) return; if (S.settings.sfxToast) SFX.play('toast');   // die Einladung steht trotzdem auf der Freunde-Seite
     const t = document.createElement('div'); t.className = 'toast fr-inv'; t.style.setProperty('--life', '25000ms');
     t.innerHTML = '<span class="ti">' + icon('users') + '</span><div><b>' + esc(f.n) + ' lädt dich ein</b><span>' + esc(b.name) + (i.room ? ' · Raum-Code ' + i.room : '') + '</span><p><button class="btn btn-play btn-sm" data-frx="join" data-c="' + i.id + '">Mitspielen</button><button class="btn btn-ghost btn-sm" data-frx="nope" data-c="' + i.id + '">Nein</button></p></div><i class="tl-life"></i>';
     $('#toasts').appendChild(t); setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), 360); }, 25000);

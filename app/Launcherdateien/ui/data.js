@@ -82,7 +82,14 @@ const BG_EFFECTS = [
   { id: 'petals',   name: 'Blütenblätter' },
   { id: 'flies',    name: 'Glühwürmchen' },
   { id: 'code',     name: 'Code-Regen' },
-  { id: 'warp',     name: 'Lichtgeschwindigkeit' }
+  { id: 'warp',     name: 'Lichtgeschwindigkeit' },
+  { id: 'hearts',   name: 'Herzen' },
+  { id: 'leaves',   name: 'Herbstlaub' },
+  { id: 'party',    name: 'Party-Konfetti' },
+  { id: 'waves',    name: 'Wellen' },
+  { id: 'storm',    name: 'Gewitter' },
+  { id: 'emoji',    name: 'Emoji-Regen' },
+  { id: 'bokeh',    name: 'Lichtpunkte' }
 ];
 
 /* Fertige Looks: setzen mehrere Einstellungen auf einmal */
@@ -105,12 +112,33 @@ const LOOKS = [
   ['hell', 'Heller Tag', 'Weiß und Blau', 'schnee', 'soft', 'modern', 'none', 3, 20]
 ].map(l => ({ id: l[0], name: l[1], sub: l[2], set: { theme: l[3], tile: l[4], font: l[5], bgfx: l[6], radius: l[7], glow: l[8] } }));
 
+/* Standard fuer alle Einstellungen. Die Schalter dazu stehen in settings.js (SET). Auch zum Zuruecksetzen benutzt. */
 const DEFAULT_SETTINGS = {
   theme: 'frost', custom: { bg: '#0b131c', acc: '#a5f3fc', acc2: '#5fb4d6' },
   tile: 'clean', tileSize: 2, radius: 2, font: 'modern', anim: 'full', tilt: true, glow: 40,
   bgfx: 'none', sidebar: 'wide', autoplay: true, minimize: true, restore: true,
   sort: 'recent', view: 'grid', season: true, vol: .8,
-  bgimg: '', bgdim: 60
+  bgimg: '', bgdim: 60,
+  // Farben
+  satur: 100, depth: 'normal', contrast: 'normal', swap: false, grad: false, rainbow: false, daily: false, dayTheme: '',
+  // Kacheln
+  coverShape: 'hoch', gap: 1, covName: 'immer', tileBtn: 'immer', tileInfo: true, badges: true, grayGet: true, addTile: true, tiltStr: 1, lift: true, hoverZoom: true, glare: true,
+  // Oberflaeche
+  uiScale: 100, btnShape: 'auto', btnCase: true, side: 'links', sbRecent: true, sbTok: true, sbDc: true, sbAdd: true, navOff: [], clock: 'aus', clockSec: false, clockDate: false,
+  cursor: 'normal', trail: 'aus', clickFx: 'welle', smooth: true, startMax: false, onTop: false, askClose: false, keys: true,
+  // Startseite
+  startPage: 'home', homeFirst: 'today', homeHero: true, homeToday: true, homeCont: true, homeLib: true, homeDisc: true, homeArc: true,
+  heroSize: 1, heroCount: 3, heroTime: 15, heroDesc: true, greet: true, greetText: '',
+  // Bibliothek
+  group: 'aus', favFirst: false, hideLock: false, onlyInst: false, tileClick: 'seite', playFmt: 'normal', dateFmt: 'rel',
+  // Effekte
+  fxEmoji: '🥀', fxAmount: 100, fxSpeed: 100, fxAlpha: 100, fxFps: 60, fxPause: false, overlay: 'aus', bgblur: 0, bgfit: 'fuell', bgmove: false, glass: false, pageFx: 'schieben', confetti: 1, seasonAll: false,
+  // Toene
+  sfx: 'aus', sfxVol: 50, sfxHover: false, sfxToast: true, sfxWin: true, music: 'aus', musicVol: 40, musicBg: false, trailerSound: false,
+  // Hinweise
+  toastPos: 'ur', toastTime: 1, toastMax: 4, dnd: false, nHello: true, nPlay: true, nAch: true, nQuest: true, nUpd: true, nFriends: true, nInv: true,
+  // Zocken
+  minDelay: 1, askPlay: false, pauseDl: false, summary: true, autoUpd: false, autoSelf: false, dayGoal: 0
 };
 
 /* Farben fuer Konto-Bilder */
@@ -162,7 +190,14 @@ const ICONS = {
   token: '<circle cx="12" cy="12" r="9" fill="currentColor" fill-opacity=".2"/><path d="M8 8.5h8M12 8.5v7.5" stroke-width="2.4"/>',
   image: '<rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.6"/><path d="m4 17 5-4 3.5 2.5L16 11l4.5 5"/>',
   dice: '<rect x="4" y="4" width="16" height="16" rx="3.5"/><path d="M8.5 8.5h.01M15.5 8.5h.01M12 12h.01M8.5 15.5h.01M15.5 15.5h.01" stroke-width="2.6"/>',
-  chat: '<path d="M4.5 6.5a2 2 0 0 1 2-2h11a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H10l-4 3.5v-3.5h0.5a2 2 0 0 1-2-2Z"/><path d="M9 10.5h.01M12 10.5h.01M15 10.5h.01"/>'
+  chat: '<path d="M4.5 6.5a2 2 0 0 1 2-2h11a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H10l-4 3.5v-3.5h0.5a2 2 0 0 1-2-2Z"/><path d="M9 10.5h.01M12 10.5h.01M15 10.5h.01"/>',
+  palette: '<path d="M12 3.5a8.5 8.5 0 0 0 0 17c1.6 0 2.2-1 1.8-2.2-.5-1.6.4-2.8 2-2.8h1.7a3 3 0 0 0 3-3c0-5-3.8-9-8.500-9Z"/><path d="M8 11.500h.01M10.500 7.800h.01M15 8.300h.01" stroke-width="2.6"/>',
+  sliders: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
+  monitor: '<rect x="3" y="4.500" width="18" height="12" rx="2"/><path d="M12 16.500V20M8 20h8"/>',
+  keyboard: '<rect x="2.500" y="6" width="19" height="12" rx="2"/><path d="M6.500 10h.01M10 10h.01M13.500 10h.01M17 10h.01M8 14h8"/>',
+  music: '<circle cx="7" cy="17.500" r="2.500"/><circle cx="17" cy="15.500" r="2.500"/><path d="M9.500 17.500V6.500l10-2v11"/>',
+  bell: '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.500 2h-15Z"/><path d="M10 20.500h4"/>',
+  joystick: '<circle cx="12" cy="6.500" r="3"/><path d="M12 9.500V15"/><path d="M5 20v-2a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v2Z"/>'
 };
 function icon(name, cls) {
   return '<svg class="ic' + (cls ? ' ' + cls : '') + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (ICONS[name] || '') + '</svg>';
