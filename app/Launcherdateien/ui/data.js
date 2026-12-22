@@ -137,7 +137,7 @@ const BUILTIN_GAMES = [
       { img: 'ue-1', cap: 'THE COLLECTOR', sub: 'Jetzt in deiner Bibliothek', end: true }
     ]
   },
-  /* Leon (19.12.2026, spaet): die klassische HTML-Version wieder rein, damit man zusammen spielen kann
+  /* Wunsch (19.12.2026, spaet): die klassische HTML-Version wieder rein, damit man zusammen spielen kann
      (Mehrspieler bis 4 mit Proximity-Voice). Seit 20.12.2026 hat auch die Unreal-Version Mehrspieler; Classic bleibt drin. Die Id bleibt 'the-collector'. */
   {
     id: 'the-collector', name: 'The Collector (Classic)', src: 'The Collector\\App\\The Collector', exe: 'TheCollector.exe',
@@ -187,10 +187,11 @@ const BUILTIN_GAMES = [
   /* beta: true = vor dem Download kommt eine grosse Beta-Warnung, dazu ein BETA-Abzeichen.
      Fehlt der Build-Ordner noch, steht beim Spiel "Bald verfügbar" (nicht installierbar). */
   {
-    id: 'last-ride', name: 'LAST RIDE', beta: true, src: 'Unreal Projects\\LastRide\\Build\\Windows', exe: 'LastRide.exe',
-    genre: 'Battle Royale', tags: ['Shooter', 'Jahrmarkt', 'Bots', 'Skins', 'Unreal Engine 5'], color: '#f97316', coverStyle: 'dusk',
+    /* Wunsch (22.12.2026): "das richtige Game" - LAST RIDE 1.0, keine Beta mehr. Drei Inseln, online mit Freunden per Raum-Code. */
+    id: 'last-ride', name: 'LAST RIDE', beta: false, src: 'Unreal Projects\\LastRide\\Build\\Windows', exe: 'LastRide.exe',
+    genre: 'Battle Royale', tags: ['Shooter', 'Online', '3 Inseln', 'Bots', 'Skins', 'Unreal Engine 5'], color: '#f97316', coverStyle: 'dusk',
     tagline: 'Der Jahrmarkt hat geschlossen. Für immer.',
-    desc: 'Battle Royale auf einem verlassenen Jahrmarkt, gegen Bots. Spring aus dem Ballon, öffne deinen Fallschirm, loote Truhen und sei der Letzte, der steht. Mit Shotgun, SMG, Pistole und mehr, Fähigkeiten zum Finden, Kisten zum Zerschlagen und einem Sturm, der immer näher kommt. Dazu 26 Skins mit Umhängen, Spitzhacken, Waffen-Wraps, Emotes und ein Item Shop, der jeden Tag wechselt. Gebaut in Unreal Engine 5. (Beta, Online-Modus kommt als Update)',
+    desc: 'Battle Royale auf drei Inseln: dem verlassenen Jahrmarkt, dem verschneiten Snowdrift Harbor und dem Wüsten-Autokino Dustbowl Drive-In. Spring aus dem Ballon, öffne deinen Fallschirm, loote Truhen und sei der Letzte, der steht. Allein gegen Bots oder online mit Freunden per Raum-Code, in Solo, Duos, Squads oder Team Rumble 10 gegen 10. Bauen und Editieren, Schild-Fizz, Shotgun, SMG, Pistole und mehr, und ein Sturm, der immer näher kommt. Dazu 18 Skins, Waffen-Wraps, Spitzhacken, Emotes und ein Item Shop, der jeden Tag wechselt. Gebaut in Unreal Engine 5.',
     folder: 'lastride', poster: 'poster',
     scenes: [
       { img: 'ue-1', cap: 'LAST RIDE', sub: 'Der Jahrmarkt hat geschlossen. Für immer.' },
@@ -201,8 +202,8 @@ const BUILTIN_GAMES = [
       { img: 'ue-1', cap: 'LAST RIDE', sub: 'Jetzt in deiner Bibliothek', end: true }
     ]
   },
-  /* Leon (21.12.2026): Swing-Helden-Demo HIGHWIRE (HTML + Three.js im eigenen Fenster, braucht Internet fuer Three.js).
-     Quelle: Documents\Highwire (Highwire.html, exe\build-exe.ps1). Das richtige Spiel (Phase 2) kommt erst nach Leons "los". */
+  /* Wunsch (21.12.2026): Swing-Helden-Demo HIGHWIRE (HTML + Three.js im eigenen Fenster, braucht Internet fuer Three.js).
+     Quelle: Documents\Highwire (Highwire.html, exe\build-exe.ps1). Das richtige Spiel (Phase 2) kommt erst nach dem "los". */
   {
     id: 'highwire', name: 'HIGHWIRE', beta: true, src: 'Highwire\\App\\Highwire', exe: 'Highwire.exe',
     genre: 'Action / Open World', tags: ['Superheld', 'Swingen', 'Open World', 'Demo'], color: '#2ef2e0', coverStyle: 'dusk',
@@ -217,6 +218,6 @@ const BUILTIN_GAMES = [
     ]
   }
 ];
-/* Leon (19.12.2026): die alte HTML-Version "Night Circuit" ist raus (Eintraege werden beim Laden auch aus jeder Bibliothek
+/* Wunsch (19.12.2026): die alte HTML-Version "Night Circuit" ist raus (Eintraege werden beim Laden auch aus jeder Bibliothek
    entfernt, app.js normAccount; Trailer/Bilder: Titan Launcher\_archiv). "The Collector" ist als "The Collector (Classic)" wieder drin. */
 const REMOVED_GAMES = ['night-circuit'];

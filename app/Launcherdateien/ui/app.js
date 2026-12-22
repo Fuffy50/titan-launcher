@@ -816,7 +816,7 @@ function restartLauncher() {
   setTimeout(() => { if (SELF && SELF.restarting) { SELF.restarting = false; paintSbUpd(); paintSelfModal(); } }, 12000);  // falls der Neustart nicht klappt
 }
 
-/* Grosses Fenster fuers Launcher-Update (Leon 21.12.2026: man soll sehen, dass was passiert, und "Fertig – jetzt neu starten").
+/* Grosses Fenster fuers Launcher-Update (Wunsch 21.12.2026: man soll sehen, dass was passiert, und "Fertig – jetzt neu starten").
    Zustaende: down (laedt, mit Balken) · ready (fertig, Knopf "Jetzt neu starten") · restarting · fail */
 let selfModal = null;
 let selfFailMsg = '';
@@ -1342,7 +1342,7 @@ function splitTitle(s) {
 function heroList() {
   const lib = sortedGames('recent');
   const extra = BUILTIN_GAMES.filter(b => !inLib(b.id)).map(b => catGame(b.id));
-  return lib.concat(extra).slice(0, 3);  // Leon (19.12.): hoechstens 3, sonst liegt die Leiste ueber dem Text
+  return lib.concat(extra).slice(0, 3);  // Wunsch (19.12.): hoechstens 3, sonst liegt die Leiste ueber dem Text
 }
 function homeLibHtml() {
   const gs = sortedGames('recent');
