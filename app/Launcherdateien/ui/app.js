@@ -109,7 +109,11 @@ function save() {
 }
 
 /* ================= Katalog ================= */
-function catalog(id) { return BUILTIN_GAMES.find(b => b.id === id) || null; }
+function catalog(id) { return BUILTIN_GAMES.find(b => b.id === id) || OLD_GAMES.find(b => b.id === id) || null; }
+/* Spiele, die es nicht mehr gibt (OLD_GAMES in data.js): isOld = gibt es nicht mehr, isGone = und es ist auch nicht installiert -> ausblenden */
+function isOld(id) { return OLD_GAMES.some(b => b.id === id); }
+function isGone(id) { return isOld(id) && scanned && !(SCAN[id] && SCAN[id].inst); }
+const libNow = () => S.games.filter(g => !isGone(g.id));
 function builtin(g) { return g ? catalog(g.id) : null; }
 /* Beta-Spiele (beta: true in data.js): Warnung vor dem Download + BETA-Abzeichen */
 function isBeta(id) { const b = catalog(id); return !!(b && b.beta); }
@@ -543,16 +547,20 @@ function primary(id, el) {
     case 'running': case 'starting': play(g); break;
     case 'missing': editGame(g); break;
     case 'unavail':
-      if (isBeta(id)) toast('Bald verfügbar', catalog(id).name + ' ist noch in Arbeit. Die Beta kommt bald – schau später wieder vorbei!', 'clock');
+      if (isOld(id)) toldOld(catalog(id));
+      else if (isBeta(id)) toast('Bald verfügbar', catalog(id).name + ' ist noch in Arbeit. Die Beta kommt bald – schau später wieder vorbei!', 'clock');
       else toast('Nicht verfügbar', 'Das Spiel-Paket fehlt in diesem Launcher.', 'warn', true);
       break;
     case 'checking': toast('Einen Moment …', 'Der Launcher prüft gerade deine Spiele.', 'clock'); break;
   }
 }
 
+function toldOld(b) { toast('Nicht mehr verfügbar', b.name + ' gibt es im Launcher nicht mehr.', 'warn'); }
+
 /* ================= Downloads ================= */
 function startDownload(id, fromEl, quiet, betaOk) {
   const b = catalog(id); if (!b) return;
+  if (isOld(id)) { if (!quiet) toldOld(b); return; }
   if (tokLocked(id)) { if (!quiet) tokAsk(id); return; }   // kostet Tokens und ist noch nicht freigeschaltet
   tlog('Download/Update angefragt: ' + id + (SCAN[id] && SCAN[id].inst ? ' (installiert: ' + (SCAN[id].instSig || '?') + ')' : ' (neu)'));
   // Beta: erst fragen (nur bei einer neuen Installation, nicht bei Updates oder wenn es schon laedt)
@@ -645,13 +653,13 @@ function simulateDl(c) {
 }
 function uninstall(g) {
   const s = SCAN[g.id];
-  confirmBox(g.name + ' deinstallieren?', 'Die Spieldateien (' + fmtSize(s && (s.instSize || s.size)) + ') werden von diesem PC gelöscht. Deine Spielzeit im Launcher bleibt erhalten, und du kannst das Spiel jederzeit wieder herunterladen.', 'Deinstallieren', () => {
+  confirmBox(g.name + ' deinstallieren?', 'Die Spieldateien (' + fmtSize(s && (s.instSize || s.size)) + ') werden von diesem PC gelöscht. Deine Spielzeit im Launcher bleibt erhalten' + (isOld(g.id) ? '. Das Spiel gibt es im Launcher nicht mehr, du kannst es danach nicht wieder herunterladen.' : ', und du kannst das Spiel jederzeit wieder herunterladen.'), 'Deinstallieren', () => {
     host.send({ t: 'uninstall', id: g.id, root: installRoot() });
     if (!host.ok) onHost({ t: 'uninstalled', id: g.id });
   });
 }
 function scan() {
-  if (host.ok) host.send({ t: 'scan', items: BUILTIN_GAMES.map(b => ({ id: b.id, dev: devDir(b) })), root: installRoot() });
+  if (host.ok) host.send({ t: 'scan', items: BUILTIN_GAMES.map(b => ({ id: b.id, dev: devDir(b) })).concat(OLD_GAMES.map(b => ({ id: b.id, dev: '' }))), root: installRoot() });
   else { BUILTIN_GAMES.forEach(b => { SCAN[b.id] = SCAN[b.id] || { srcSig: 'x', size: 15.2e6 }; }); scanned = true; updateRunUI(); }
 }
 let lastScan = 0;
@@ -683,7 +691,7 @@ function mergeOnline() {
   for (const id in ONLINE.games) {
     const o = ONLINE.games[id], s = SCAN[id];
     // Entwickler-Ordner geht vor – ausser er wird gerade gepackt und das Spiel ist noch gar nicht installiert: dann die Online-Version
-    if (!s || (s.src === 'dev' && !(s.busy && !s.inst)) || !o || !o.url || !o.ver) continue;
+    if (!s || isOld(id) || (s.src === 'dev' && !(s.busy && !s.inst)) || !o || !o.url || !o.ver) continue;
     let url = o.url; try { url = new URL(o.url, UPD_URL).href; } catch (e) { }
     s.src = 'online'; s.srcSig = 'online:' + o.ver; s.size = o.size || s.size;
     s.online = { url, ver: o.ver, size: o.size || 0, sha256: o.sha256 || '' };
@@ -908,7 +916,7 @@ function onHost(m) {
     case 'scanned':
       for (const id in (m.res || {})) SCAN[id] = m.res[id];
       mergeOnline();
-      if (!scanned) { scanned = true; if (S) refreshSoft(); } else updateRunUI();
+      if (!scanned) { scanned = true; if (S) { renderSidebar(); refreshSoft(); } } else updateRunUI();
       resumePartials(); autoUpdates();
       lastScan = Date.now();
       if (TEST) host.send({ t: 'log', msg: 'scanned ' + JSON.stringify(m.res) });
@@ -959,8 +967,8 @@ function onHost(m) {
       break;
     case 'uninstalled':
       if (SCAN[m.id]) { SCAN[m.id].inst = false; SCAN[m.id].dir = null; }
-      toast((catalog(m.id) || {}).name + ' deinstalliert', 'Du kannst es jederzeit wieder herunterladen.', 'trash');
-      refreshSoft();
+      toast((catalog(m.id) || {}).name + ' deinstalliert', isOld(m.id) ? 'Deine Spielzeit bleibt in der Statistik.' : 'Du kannst es jederzeit wieder herunterladen.', 'trash');
+      renderSidebar(); if (isOld(m.id) && page.name === 'game' && page.id === m.id) go('library'); else refreshSoft();
       break;
     case 'uninstallFail':
       errorReport({ titel: 'Deinstallieren nicht möglich', text: m.msg, aktion: 'Spiel deinstallieren', spielId: m.id });
@@ -1034,7 +1042,7 @@ function paintPlay(b) {
       case 'get': h = icon('download') + (big ? 'Herunterladen' : 'Download'); break;
       case 'queued': h = icon('clock') + (big ? 'In der Warteschlange' : 'Wartet'); break;
       case 'down': case 'paused': h = '<span class="pf"></span><span class="pl"></span>'; break;
-      case 'unavail': h = icon('warn') + 'Nicht verfügbar'; break;
+      case 'unavail': h = icon('warn') + (isOld(id) ? 'Nicht mehr verfügbar' : 'Nicht verfügbar'); break;
       case 'soon': h = icon('clock') + 'Bald verfügbar'; break;
       case 'lock': h = icon('lock') + 'Nee, geht nicht'; break;
       case 'unlock': h = icon('token') + (big ? 'Freischalten · ' + tokCost(id) : 'Freischalten'); break;
@@ -1052,7 +1060,7 @@ function paintPlay(b) {
 }
 function badgesHtml(g) {
   const st = gstate(g);
-  return (isBeta(g.id) ? '<span class="badge beta">Beta</span>' : '') +
+  return (isBeta(g.id) ? '<span class="badge beta">Beta</span>' : '') + (isOld(g.id) ? '<span class="badge dim">Nicht mehr verfügbar</span>' : '') +
     (st === 'running' || st === 'starting' ? '<span class="badge live"><span class="dot-live"></span>Läuft</span>' : '') +
     (st === 'missing' ? '<span class="badge warn">' + icon('warn') + 'Datei fehlt</span>' : '') +
     (st === 'update' && !tokLocked(g.id) ? '<span class="badge upd">' + icon('refresh') + 'Update</span>' : '') +
@@ -1162,8 +1170,8 @@ function moveNavInd() {
   ind.style.transform = 'translateY(' + on.offsetTop + 'px)';
 }
 
-function sortedGames(by) {
-  const gs = S.games.slice();
+function sortedGames(by, all) {
+  const gs = all ? S.games.slice() : libNow();
   by = by || S.settings.sort;
   if (by === 'name') gs.sort((a, b) => a.name.localeCompare(b.name, 'de'));
   else if (by === 'time') gs.sort((a, b) => (b.playSecs || 0) - (a.playSecs || 0));
@@ -1172,10 +1180,9 @@ function sortedGames(by) {
   return gs;
 }
 
-/* Spiele fuer Bibliothek und Startseite: Favoriten zuerst, Gesperrte oder nicht Installierte ausgeblendet (beim Suchen zaehlt alles) */
+/* Spiele fuer Bibliothek und Startseite: Favoriten zuerst, nicht Installierte ausgeblendet (beim Suchen zaehlt alles) */
 function libGames(by, all) {
   let gs = sortedGames(by); const st = S.settings;
-  if (!all && st.hideLock) gs = gs.filter(g => !tokLocked(g.id));
   if (!all && st.onlyInst) gs = gs.filter(g => !builtin(g) || !SCAN[g.id] || SCAN[g.id].inst);
   if (st.favFirst) gs = gs.filter(g => g.fav).concat(gs.filter(g => !g.fav));
   return gs;
@@ -1319,9 +1326,9 @@ function heroList() {
   return lib.concat(extra).slice(0, clamp(S.settings.heroCount, 1, 3));  // Wunsch (19.12.): hoechstens 3, sonst liegt die Leiste ueber dem Text
 }
 function homeLibHtml() {
-  const gs = libGames('recent');
-  let h = '<div id="homeLib"><div class="sec-h rv"><h2>Deine Bibliothek</h2><span class="cnt">' + S.games.length + ' ' + (S.games.length === 1 ? 'Spiel' : 'Spiele') + '</span>' + (S.games.length ? '<button class="more" data-go="library">Alle ansehen' + icon('chevR') + '</button>' : '') + '</div>';
-  h += gs.length ? '<div class="grid">' + gs.slice(0, 11).map(tileHtml).join('') + (S.settings.addTile ? addTileHtml(Math.min(gs.length, 11)) : '') + '</div>' : S.games.length ? hiddenHtml() : emptyLibHtml();
+  const gs = libGames('recent'), n = libNow().length;
+  let h = '<div id="homeLib"><div class="sec-h rv"><h2>Deine Bibliothek</h2><span class="cnt">' + n + ' ' + (n === 1 ? 'Spiel' : 'Spiele') + '</span>' + (n ? '<button class="more" data-go="library">Alle ansehen' + icon('chevR') + '</button>' : '') + '</div>';
+  h += gs.length ? '<div class="grid">' + gs.slice(0, 11).map(tileHtml).join('') + (S.settings.addTile ? addTileHtml(Math.min(gs.length, 11)) : '') + '</div>' : n ? hiddenHtml() : emptyLibHtml();
   return h + '</div>';
 }
 const hiddenHtml = () => '<div class="empty"><b>Alles ausgeblendet</b>Deine Filter verstecken gerade jedes Spiel. <button class="lnk" data-settab="biblio">Einstellungen ändern</button></div>';
@@ -1410,8 +1417,8 @@ function renderLibrary(p) {
     '<div class="seg" id="favSeg"><button data-fv="0" class="' + (showFav ? '' : 'on') + '">Alle</button><button data-fv="1" class="' + (showFav ? 'on' : '') + '">Favoriten</button></div>' +
     '<select class="inp" id="sortSel" style="width:190px;height:38px">' + [['recent', 'Zuletzt gespielt'], ['name', 'Name A–Z'], ['time', 'Meiste Spielzeit'], ['added', 'Neu hinzugefügt']].map(o => '<option value="' + o[0] + '"' + (S.settings.sort === o[0] ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select>' +
     '<div class="seg" id="viewSeg"><button data-vw="grid" class="' + (S.settings.view !== 'list' ? 'on' : '') + '" title="Kacheln">' + icon('grid') + '</button><button data-vw="list" class="' + (S.settings.view === 'list' ? 'on' : '') + '" title="Liste">' + icon('stats') + '</button></div>');
-  if (!S.games.length) { p.innerHTML = h + '<div style="height:10px"></div>' + emptyLibHtml(); return; }
-  h += '<div class="sec-h" style="padding-top:8px"><span class="cnt">' + gs.length + ' von ' + S.games.length + ' ' + (S.games.length === 1 ? 'Spiel' : 'Spielen') + (q ? ' · Suche: „' + esc(Q.trim()) + '“' : '') + '</span></div>';
+  const n = libNow().length; if (!n) { p.innerHTML = h + '<div style="height:10px"></div>' + emptyLibHtml(); return; }
+  h += '<div class="sec-h" style="padding-top:8px"><span class="cnt">' + gs.length + ' von ' + n + ' ' + (n === 1 ? 'Spiel' : 'Spielen') + (q ? ' · Suche: „' + esc(Q.trim()) + '“' : '') + '</span></div>';
   const cut = g => st.group === 'genre' ? g.genre || 'Sonstige' : !builtin(g) || (SCAN[g.id] && SCAN[g.id].inst) ? 'Installiert' : 'Noch nicht installiert';
   const parts = st.group === 'aus' ? [['', gs]] : gs.reduce((l, g) => { const n = cut(g), x = l.find(y => y[0] === n); if (x) x[1].push(g); else l.push([n, [g]]); return l; }, []).sort((a, b) => a[0].localeCompare(b[0], 'de'));
   const grp = (f, end) => parts.map((x, i) => (x[0] ? '<div class="lib-g"><h3>' + esc(x[0]) + '</h3><span>' + x[1].length + '</span></div>' : '') + f(x[1].map(st.view === 'list' ? rowHtml : tileHtml).join('') + (i === parts.length - 1 ? end : ''))).join('');
@@ -1441,11 +1448,11 @@ function renderDownloads(p) {
     const b = catalog(id), g = catGame(id), s = SCAN[id];
     return '<div class="row rv" style="--i:' + i + '">' + coverImg(g, 'hero') + '<div class="t"><b>' + esc(b.name) + '</b><span>' + (s && s.size ? fmtSize(s.size) : '') + ' · wartet</span></div><button class="btn btn-ghost btn-sm" data-dlcancel="' + esc(id) + '">' + icon('x') + 'Entfernen</button></div>';
   }).join('') + '</div>';
-  const inst = BUILTIN_GAMES.filter(b => SCAN[b.id] && SCAN[b.id].inst);
+  const inst = BUILTIN_GAMES.concat(OLD_GAMES).filter(b => SCAN[b.id] && SCAN[b.id].inst);
   h += '<div class="sec-h rv"><h2>Installiert</h2><span class="cnt">' + inst.length + ' ' + (inst.length === 1 ? 'Spiel' : 'Spiele') + ' auf diesem PC</span></div>';
   if (inst.length) h += '<div class="list">' + inst.map((b, i) => {
     const g = catGame(b.id), s = SCAN[b.id], st = gstate(g), fresh = DL.done.find(d => d.id === b.id);
-    return '<div class="row rv" style="--i:' + i + '" data-tile="' + esc(b.id) + '">' + coverImg(g, 'hero') + '<div class="t"><b>' + esc(b.name) + (st === 'update' ? ' <span class="badge upd">' + icon('refresh') + 'Update</span>' : '') + (fresh ? ' <span class="badge new">Neu</span>' : '') + '</b><span>' + fmtSize(s.instSize || s.size) + (fresh ? ' · installiert ' + esc(fmtAgo(fresh.at).toLowerCase()) : s.date ? ' · installiert am ' + esc(fmtDate(Date.parse(s.date))) : '') + '</span></div>' +
+    return '<div class="row rv" style="--i:' + i + '" data-tile="' + esc(b.id) + '">' + coverImg(g, 'hero') + '<div class="t"><b>' + esc(b.name) + (st === 'update' ? ' <span class="badge upd">' + icon('refresh') + 'Update</span>' : '') + (fresh ? ' <span class="badge new">Neu</span>' : '') + '</b><span>' + (isOld(b.id) ? 'Nicht mehr verfügbar · ' : '') + fmtSize(s.instSize || s.size) + (fresh ? ' · installiert ' + esc(fmtAgo(fresh.at).toLowerCase()) : s.date ? ' · installiert am ' + esc(fmtDate(Date.parse(s.date))) : '') + '</span></div>' +
       (st === 'update' ? '<button class="btn btn-ghost btn-sm" data-update="' + esc(b.id) + '">' + icon('refresh') + 'Aktualisieren</button>' : '') +
       '<button class="btn btn-ghost btn-sm btn-icon" data-folder="' + esc(b.id) + '" title="Ordner öffnen">' + icon('folder') + '</button>' +
       '<button class="btn btn-ghost btn-sm btn-icon btn-danger" data-uninst="' + esc(b.id) + '" title="Deinstallieren">' + icon('trash') + '</button>' +
@@ -1476,6 +1483,7 @@ function gameSideHtml(g) {
     '<div class="stat"><span>' + icon('play') + 'Zuletzt</span><b style="font-size:14px">' + esc(fmtAgo(g.lastPlayed)) + '</b></div>' +
     '<div class="stat"><span>' + icon('plus') + 'Seit</span><b style="font-size:14px">' + esc(fmtDate(g.added)) + '</b></div></div>';
   if (b && isSoon(g.id)) h += '<div class="d-card inst"><div class="irow">' + icon('clock') + '<div><b>Bald verfügbar</b><span>Die Beta ist noch in Arbeit.</span></div></div></div>';
+  else if (b && isOld(g.id)) h += '<div class="d-card inst"><div class="irow">' + icon('warn') + '<div><b>Nicht mehr verfügbar</b><span>' + (s && s.inst ? 'Du kannst es weiter spielen, solange es installiert ist. Updates gibt es keine mehr.' : 'Das Spiel gibt es im Launcher nicht mehr.') + '</span></div></div>' + (s && s.inst ? '<button class="btn btn-ghost btn-sm btn-danger old-un" data-uninst="' + esc(g.id) + '">' + icon('trash') + 'Deinstallieren</button>' : '') + '</div>';
   else if (b) h += '<div class="d-card inst"><div class="irow">' + icon('hdd') + '<div><b>' + (s && s.inst ? 'Installiert' : 'Nicht installiert') + '</b><span>' + (s && s.inst ? fmtSize(s.instSize || s.size) + ' auf diesem PC' + (st === 'update' && updSize(s) != null ? ' · Update: ' + fmtSize(updSize(s)) : '') : 'Download: ' + fmtSize(s && s.size)) + '</span></div></div></div>';
   const alts = altList(g);
   if (alts.length) h += '<div class="d-card"><h3 style="font-size:14px;font-weight:800">Weitere Startoptionen</h3>' + alts.map((x, i) => '<button class="alt" data-alt="' + i + '">' + icon('play') + '<b>' + esc(x.label) + '</b></button>').join('') + '</div>';
@@ -1531,7 +1539,7 @@ function closeTheater() {
 
 /* ================= Statistik ================= */
 function renderStats(p) {
-  const gs = sortedGames('time');
+  const gs = sortedGames('time', true);   // mit allem, auch mit Spielen, die es nicht mehr gibt
   const total = gs.reduce((a, g) => a + (g.playSecs || 0), 0), launches = gs.reduce((a, g) => a + (g.launches || 0), 0);
   const top = gs[0] && gs[0].playSecs ? gs[0] : null;
   let h = '<div class="topbar"><div class="h1">Statistik</div></div><div class="kpis">' +
@@ -1599,7 +1607,7 @@ function betaAsk(b, onYes) {
 
 /* Katalog: alle Spiele, die es gerade gibt */
 function openCatalog() {
-  const html = '<div class="m-head"><div style="flex:1"><h2>Spiele hinzufügen</h2><div class="m-sub">Alle Spiele, die es gerade gibt. Hinzufügen = in deine Bibliothek + herunterladen.</div></div>' + tokPill('<span data-tokhave>' + tokOf().have + '</span>') + '<button data-close>' + icon('x') + '</button></div>' +
+  const html = '<div class="m-head"><div style="flex:1"><h2>Spiele hinzufügen</h2><div class="m-sub">Alle Spiele, die es gerade gibt. Hinzufügen = in deine Bibliothek + herunterladen.</div></div><button data-close>' + icon('x') + '</button></div>' +
     '<div class="cat">' + BUILTIN_GAMES.map((b, i) => {
       const g = catGame(b.id), a = art(g), s = SCAN[b.id];
       return '<div class="ccat" style="--i:' + i + ';--gc:' + esc(b.color) + '"><div class="cov cc-cov">' + coverImg(g, 'cover') + '<div class="shade"></div><div class="ct ' + esc(a.coverStyle || '') + '"><b>' + esc(b.name) + '</b></div><div class="badges" data-badges="' + esc(b.id) + '"></div></div>' +
@@ -2021,7 +2029,7 @@ document.addEventListener('click', e => {
     const g = gameById(d.remove);
     const inst = builtin(g) && SCAN[g.id] && SCAN[g.id].inst;
     confirmBox(g.name + ' aus der Bibliothek entfernen?', inst ? 'Das Spiel verschwindet aus deiner Bibliothek, bleibt aber installiert. Zum Löschen der Dateien „Deinstallieren“ benutzen.' : 'Das Spiel verschwindet nur aus dem Launcher. Die Dateien auf deinem PC werden nicht gelöscht.', 'Entfernen', () => {
-      S.games = S.games.filter(x => x.id !== g.id); DL.q = DL.q.filter(x => x !== g.id); save(); toast(g.name + ' entfernt', 'Über „Spiel hinzufügen“ kannst du es wieder reinholen.', 'trash'); go('library');
+      S.games = S.games.filter(x => x.id !== g.id); DL.q = DL.q.filter(x => x !== g.id); save(); toast(g.name + ' entfernt', isOld(g.id) ? 'Das Spiel gibt es im Launcher nicht mehr.' : 'Über „Spiel hinzufügen“ kannst du es wieder reinholen.', 'trash'); go('library');
     });
     return;
   }

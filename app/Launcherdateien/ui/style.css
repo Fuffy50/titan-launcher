@@ -1335,3 +1335,6 @@ body.s-glass .mg-b, body.has-pic .td { backdrop-filter: none; }
 /* ---------- Seitenleiste in niedrigen Fenstern (8 Menuepunkte) ---------- */
 @media (max-height: 840px) { .sb-sec, #sidebar > .sb-recent { display: none; } #sidebar:has(#sbUpd.on):has(#sbDl.on) .sb-dc { display: none; } }
 @media (max-height: 720px) { .nav button, .nav-ind { height: 34px; } .sb-dl.on { margin-bottom: 4px; } }
+
+/* Spiele, die es nicht mehr gibt (3.3) */
+.old-un { width: 100%; justify-content: center; margin-top: 14px; }

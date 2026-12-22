@@ -1,6 +1,6 @@
-/* Titan Launcher – Tokens: grosse Spiele (cost in data.js) schaltet man mit Tokens frei. Tokens gibt es furs Zocken, fuer Tagesaufgaben,
-   Level und ueber Codes. Alles liegt im Konto unter S.tok und bleibt auf diesem PC. Wird vor app.js geladen.
-   S.tok = { have, got, spent, open: { spielId: zeit }, codes: [Pruefsumme], paid: 1 (ab 3.1: in open steht nur, was wirklich freigeschaltet wurde) }
+/* Titan Launcher – Tokens: sammelt man furs Zocken, fuer Tagesaufgaben, Level und ueber Codes. Seit 3.3 (Wunsch 22.12.2026) kostet kein Spiel
+   mehr Tokens. Die Sperre gibt es im Code noch: Sie greift nur, wenn ein Spiel in data.js wieder ein cost bekommt. Alles liegt im Konto unter S.tok und bleibt auf diesem PC. Wird vor app.js geladen.
+   S.tok = { have, got, spent, open: { spielId: zeit }, codes: [Pruefsumme], free: 1 (ab 3.3: ausgegebene Tokens sind zurueck) }
    Codes: updates.json "codes": [{ h: Pruefsumme, n: Tokens }]. Dort stehen nur langsame Pruefsummen (PBKDF2), nie die Codes selbst.
    Neue Codes: tools\codes.mjs. Ohne eigenen Server kann ein Code nur "einmal pro Konto" gelten, nicht "einmal auf der ganzen Welt". */
 'use strict';
@@ -8,34 +8,24 @@
 const TOK_START = 50, TOK_DAY = 150, TOK_QUEST = 15, TOK_LEVEL = 25;   // Startgeschenk, Hoechstzahl pro Tag furs Spielen, Aufgabe, Level
 
 function tokCost(id) { const b = catalog(id); return (b && b.cost) || 0; }
-function tokNew() { return { have: TOK_START, got: TOK_START, spent: 0, open: {}, codes: [], paid: 1 }; }
+function tokNew() { return { have: TOK_START, got: TOK_START, spent: 0, open: {}, codes: [], free: 1 }; }
 /* Konten von vor 3.0: bisherige Spielzeit zaehlt mit (hoechstens 300) */
 function tokOf(a) {
   a = a || S; if (!a) return null;
   if (!a.tok || typeof a.tok !== 'object') {
     a.tok = tokNew();
     const n = Math.min(300, Math.floor((a.games || []).reduce((s, g) => s + (g.playSecs || 0), 0) / 60));
-    a.tok.have += n; a.tok.got += n; a.tok.news = 1;
+    a.tok.have += n; a.tok.got += n;
   }
   const t = a.tok, d = tokNew();
-  if (!t.paid) tokOnlyPaid(t);
+  if (!t.free) { t.free = 1; t.back = t.spent > 0 ? Math.round(t.spent) : 0; t.have = (t.have || 0) + t.back; t.spent = 0; t.news = 1; delete t.paid; }   // alle Spiele frei: Ausgegebenes kommt einmal zurueck
   for (const k in d) if (t[k] == null) t[k] = k === 'have' || k === 'got' ? 0 : d[k];
   return t;
 }
-/* Konten aus 3.0: Dort waren Spiele aus der Bibliothek automatisch frei. Seit 3.1 gilt die Sperre fuer alle, nur wirklich bezahlte Spiele
-   bleiben offen. Welche das sind, sagt die Summe in spent (sie passt immer nur zu einer Auswahl). */
-function tokOnlyPaid(t) {
-  t.paid = 1; const ids = Object.keys(t.open || {}).filter(tokCost), spent = t.spent || 0;
-  for (let m = 0; m < 1 << ids.length; m++) {
-    const pick = ids.filter((x, i) => m >> i & 1); if (pick.reduce((s, id) => s + tokCost(id), 0) !== spent) continue;
-    const open = {}; pick.forEach(id => { open[id] = t.open[id]; }); t.open = open; t.news = 1; return;
-  }
-}
-/* Einmal Bescheid sagen, wenn Spiele aus der Bibliothek jetzt gesperrt sind */
+/* Einmal Bescheid sagen: Spiele kosten nichts mehr */
 function tokNews() {
-  const t = tokOf(); if (!t.news) return; delete t.news; save();
-  const l = S.games.filter(g => tokLocked(g.id)).map(g => g.name); if (!l.length) return;
-  toast('Neu: Große Spiele kosten Tokens', l.join(', ') + (l.length === 1 ? ' ist' : ' sind') + ' jetzt gesperrt. Freischalten geht mit Tokens oder einem Code. Deine Spielstände bleiben da.', 'lock');
+  const t = tokOf(); if (!t.news) return; const n = t.back || 0; delete t.news; delete t.back; save();
+  toast('Alle Spiele sind wieder frei', 'Zum Zocken brauchst du keine Tokens mehr.' + (n ? ' Deine ' + n + ' Tokens fürs Freischalten hast du zurück.' : ''), 'token');
 }
 /* Gesperrt: Knopf wackelt, dann kommt das Fenster mit "Nee, geht nicht" */
 function tokNo(id, el) { if (el && el.isConnected) { shake(el); setTimeout(() => tokAsk(id), 260); } else tokAsk(id); }
@@ -100,10 +90,10 @@ async function tokRedeem(text) {
 /* ---------- Karte auf der Profil-Seite ---------- */
 function tokCardHtml() {
   const t = tokOf(), d = plusOf().day, lock = BUILTIN_GAMES.filter(b => tokLocked(b.id));
-  return '<div class="set-card tok-card rv"><h3>' + icon('token') + 'Tokens</h3><p class="sub">Damit schaltest du die großen Spiele frei.</p><div class="tok-two"><div class="tok-l"><div class="tok-big">' + icon('token') + '<b data-tokhave>' + t.have + '</b></div>' +
+  return '<div class="set-card tok-card rv"><h3>' + icon('token') + 'Tokens</h3><p class="sub">Die sammelst du beim Zocken. Spiele kosten keine Tokens.</p><div class="tok-two"><div class="tok-l"><div class="tok-big">' + icon('token') + '<b data-tokhave>' + t.have + '</b></div>' +
     '<ul><li><b>+1</b>pro Minute zocken<em>heute ' + (d.tok || 0) + ' von ' + TOK_DAY + '</em></li><li><b>+' + TOK_QUEST + '</b>pro Tagesaufgabe</li><li><b>+' + TOK_LEVEL + '</b>pro Level</li></ul></div>' +
     '<div class="tok-r"><b>Code einlösen</b><div class="fr-code"><input class="inp" id="tokCode" placeholder="TOKEN-…" maxlength="24" spellcheck="false" autocomplete="off"><button class="btn btn-play btn-sm" data-tokx="code">Einlösen</button></div><p class="fr-err" id="tokErr"></p>' +
-    (lock.length ? '<b>Noch gesperrt</b><div class="tok-games">' + lock.map(b => '<button data-tokx="ask" data-id="' + b.id + '">' + coverImg(catGame(b.id), 'cover') + '<div><b>' + esc(b.name) + '</b>' + bar(Math.min(t.have, b.cost), b.cost) + '</div>' + tokPill(b.cost) + '</button>').join('') + '</div>' : '<p class="tok-all">' + icon('check') + 'Du hast alle Spiele freigeschaltet.</p>') + '</div></div></div>';
+    (lock.length ? '<b>Noch gesperrt</b><div class="tok-games">' + lock.map(b => '<button data-tokx="ask" data-id="' + b.id + '">' + coverImg(catGame(b.id), 'cover') + '<div><b>' + esc(b.name) + '</b>' + bar(Math.min(t.have, b.cost), b.cost) + '</div>' + tokPill(b.cost) + '</button>').join('') + '</div>' : '<p class="tok-all">' + icon('check') + 'Alle Spiele sind frei.</p>') + '</div></div></div>';
 }
 /* Karte auf der Seite eines gesperrten Spiels */
 function tokSideHtml(id) {

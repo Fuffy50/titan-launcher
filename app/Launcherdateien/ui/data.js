@@ -130,7 +130,7 @@ const DEFAULT_SETTINGS = {
   startPage: 'home', homeFirst: 'today', homeHero: true, homeToday: true, homeCont: true, homeLib: true, homeDisc: true, homeArc: true,
   heroSize: 1, heroCount: 3, heroTime: 15, heroDesc: true, greet: true, greetText: '',
   // Bibliothek
-  group: 'aus', favFirst: false, hideLock: false, onlyInst: false, tileClick: 'seite', playFmt: 'normal', dateFmt: 'rel',
+  group: 'aus', favFirst: false, onlyInst: false, tileClick: 'seite', playFmt: 'normal', dateFmt: 'rel',
   // Effekte
   fxEmoji: '🥀', fxAmount: 100, fxSpeed: 100, fxAlpha: 100, fxFps: 60, fxPause: false, overlay: 'aus', bgblur: 0, bgfit: 'fuell', bgmove: false, glass: false, pageFx: 'schieben', confetti: 1, seasonAll: false,
   // Toene
@@ -206,12 +206,12 @@ function icon(name, cls) {
 /* Spiele-Katalog (alle Spiele, die es gerade gibt). Man muss sie erst herunterladen.
    src = Entwickler-Ordner relativ zu "Dokumente" (wenn vorhanden, kommt der Download von dort, sonst aus dem
    Paket Launcherdateien\Store\<id>). exe = Start-Datei im Spielordner.
-   cost = so viele Tokens kostet das Freischalten (tokens.js), ohne cost ist es frei. mp = man kann Freunde einladen (friends.js).
+   cost = so viele Tokens kostet das Freischalten (tokens.js), ohne cost ist es frei. Seit 3.3 hat kein Spiel mehr einen Preis (Wunsch 22.12.2026). mp = man kann Freunde einladen (friends.js).
    trailer/loop = fertige Videos in assets/games/<folder>/ (Trailer mit Musik, Loop stumm fuer die Startseite). */
 const BUILTIN_GAMES = [
   /* Unreal-Engine-5-Versionen (Projekte in Dokumente\Unreal Projects, gepackt nach Build\Windows) */
   {
-    id: 'the-collector-ue', name: 'The Collector (Unreal)', cost: 200, mp: true, src: 'Unreal Projects\\TheCollector\\Build\\Windows', exe: 'TheCollector.exe',
+    id: 'the-collector-ue', name: 'The Collector (Unreal)', mp: true, src: 'Unreal Projects\\TheCollector\\Build\\Windows', exe: 'TheCollector.exe',
     genre: 'Horror-Comedy', tags: ['Horror', 'Comedy', 'Mehrspieler', 'Unreal Engine 5'], color: '#e23b3b', coverStyle: 'creepy',
     tagline: 'Neu gebaut in Unreal Engine 5. Jetzt mit Mehrspieler.',
     desc: 'The Collector, komplett neu gebaut in Unreal Engine 5 – mit echtem Licht und Schatten. Drei Häuser: das Miller-Haus, das alte Museum und das Spielzeug-Hotel. Sammle die Teile des Hearthlight, versteck dich vor dem blinden Lauscher und entkomme im Finale dem Sammler selbst. Mit Opa Tannenzapf, Story-Momenten und einem Ende, das du nicht erwartest. Neu: Mehrspieler für bis zu 4 Spieler mit 5-stelligem Raum-Code und Proximity-Voice – wer in deiner Nähe ist, hört dich. (Beta)',
@@ -223,23 +223,6 @@ const BUILTIN_GAMES = [
       { img: 'ue-4', cap: 'Es fing so gemütlich an.', sub: 'Dann ging das Feuer aus.' },
       { img: 'ue-5', cap: 'Und ER wartet auch.', sub: '' },
       { img: 'ue-1', cap: 'THE COLLECTOR', sub: 'Jetzt in deiner Bibliothek', end: true }
-    ]
-  },
-  /* Wunsch (19.12.2026, spaet): die klassische HTML-Version wieder rein, damit man zusammen spielen kann
-     (Mehrspieler bis 4 mit Proximity-Voice). Seit 20.12.2026 hat auch die Unreal-Version Mehrspieler; Classic bleibt drin. Die Id bleibt 'the-collector'. */
-  {
-    id: 'the-collector', name: 'The Collector (Classic)', mp: true, src: 'The Collector\\App\\The Collector', exe: 'TheCollector.exe',
-    genre: 'Horror-Comedy', tags: ['Horror', 'Comedy', 'Weihnachten', 'Koop'], color: '#e23b3b', coverStyle: 'creepy',
-    tagline: 'Die Originalversion. Mit Mehrspieler.',
-    desc: 'Die klassische Originalversion von The Collector. Du bist ein kleiner Wichtel, und der Sammler hat deinen Freund Pip geschnappt. Schleich dich durch das Miller-Haus, das alte Museum und das Spielzeug-Hotel – vorbei an blinden Lauschern, die jedes Geräusch hören. Sogar deine echte Stimme übers Mikrofon. Mit Mehrspieler für bis zu 4 Wichtel (Raum-Code) und Proximity-Voice-Chat.',
-    folder: 'collector', trailer: 'trailer.webm', loop: 'loop.webm', poster: 'poster',
-    scenes: [
-      { img: 'title-1', video: 'title.webm', cap: 'THE COLLECTOR', sub: 'Eine Weihnachtsgeschichte. Irgendwie.' },
-      { img: 'intro-1', video: 'intro-1.webm', cap: 'Die perfekte Weihnachtsfeier.', sub: '' },
-      { img: 'intro-2', video: 'intro-2.webm', cap: 'Bis ER kam.', sub: '' },
-      { img: 'house-1', video: 'house.webm', cap: 'Er hat Pip geholt.', sub: 'Hol ihn zurück. Zusammen mit deinen Freunden.' },
-      { img: 'monster', video: 'monster.webm', cap: 'Sie sehen dich nicht.', sub: 'Aber sie hören alles. Sogar deine Stimme.', bright: true },
-      { img: 'intro-3', cap: 'THE COLLECTOR', sub: 'Jetzt in deiner Bibliothek', end: true, bright: true }
     ]
   },
   {
@@ -276,7 +259,7 @@ const BUILTIN_GAMES = [
      Fehlt der Build-Ordner noch, steht beim Spiel "Bald verfügbar" (nicht installierbar). */
   {
     /* Wunsch (22.12.2026): "das richtige Game" - LAST RIDE 1.0, keine Beta mehr. Drei Inseln, online mit Freunden per Raum-Code. */
-    id: 'last-ride', name: 'LAST RIDE', beta: false, cost: 250, mp: true, src: 'Unreal Projects\\LastRide\\Build\\Windows', exe: 'LastRide.exe',
+    id: 'last-ride', name: 'LAST RIDE', beta: false, mp: true, src: 'Unreal Projects\\LastRide\\Build\\Windows', exe: 'LastRide.exe',
     genre: 'Battle Royale', tags: ['Shooter', 'Online', '3 Inseln', 'Bots', 'Skins', 'Unreal Engine 5'], color: '#f97316', coverStyle: 'dusk',
     tagline: 'Der Jahrmarkt hat geschlossen. Für immer.',
     desc: 'Battle Royale auf drei Inseln: dem verlassenen Jahrmarkt, dem verschneiten Snowdrift Harbor und dem Wüsten-Autokino Dustbowl Drive-In. Spring aus dem Ballon, öffne deinen Fallschirm, loote Truhen und sei der Letzte, der steht. Allein gegen Bots oder online mit Freunden per Raum-Code, in Solo, Duos, Squads oder Team Rumble 10 gegen 10. Bauen und Editieren, Schild-Fizz, Shotgun, SMG, Pistole und mehr, und ein Sturm, der immer näher kommt. Dazu 18 Skins, Waffen-Wraps, Spitzhacken, Emotes und ein Item Shop, der jeden Tag wechselt. Gebaut in Unreal Engine 5.',
@@ -293,7 +276,7 @@ const BUILTIN_GAMES = [
   /* Wunsch (21.12.2026): Swing-Helden-Demo HIGHWIRE (HTML + Three.js im eigenen Fenster, braucht Internet fuer Three.js).
      Quelle: Documents\Highwire (Highwire.html, exe\build-exe.ps1). Das richtige Spiel (Phase 2) kommt erst nach dem "los". */
   {
-    id: 'highwire', name: 'HIGHWIRE', beta: true, cost: 300, src: 'Highwire\\App\\Highwire', exe: 'Highwire.exe',
+    id: 'highwire', name: 'HIGHWIRE', beta: true, src: 'Highwire\\App\\Highwire', exe: 'Highwire.exe',
     genre: 'Action / Open World', tags: ['Superheld', 'Swingen', 'Open World', 'Demo'], color: '#2ef2e0', coverStyle: 'dusk',
     tagline: 'Port Halden braucht einen Helden.',
     desc: 'Du bist Theo Marsh, 19, Student und Aushilfe in einer Fahrradwerkstatt – und heimlich HIGHWIRE. Schwing dich an Seilen durch Port Halden bei Sonnenuntergang, zieh dich mit Q blitzschnell an Kanten, lauf Wände hoch und stoppe drei Diebe am Hafen. Mit First- und Third-Person-Kamera (V). Spielbare Demo, das richtige Spiel kommt später.',
@@ -307,5 +290,18 @@ const BUILTIN_GAMES = [
   }
 ];
 /* Wunsch (19.12.2026): die alte HTML-Version "Night Circuit" ist raus (Eintraege werden beim Laden auch aus jeder Bibliothek
-   entfernt, app.js normAccount; Trailer/Bilder: Titan Launcher\_archiv). "The Collector" ist als "The Collector (Classic)" wieder drin. */
+   entfernt, app.js normAccount; Trailer/Bilder: Titan Launcher\_archiv). */
 const REMOVED_GAMES = ['night-circuit'];
+/* Wunsch (22.12.2026): "The Collector (Classic)" ist auch raus. Anders als bei REMOVED_GAMES wird hier nichts geloescht: Wer es installiert hat,
+   kann es weiter spielen oder deinstallieren (Schild "Nicht mehr verfügbar", keine Updates). Ohne Installation ist es ausgeblendet, die Spielzeit
+   bleibt in der Statistik. Videos und Eintrag: Titan Launcher\_archiv\the-collector-classic. */
+const OLD_GAMES = [
+  {
+    id: 'the-collector', name: 'The Collector (Classic)', exe: 'TheCollector.exe',
+    genre: 'Horror-Comedy', tags: ['Horror', 'Comedy'], color: '#e23b3b', coverStyle: 'creepy',
+    tagline: 'Die alte Version. Neu gibt es The Collector (Unreal).',
+    desc: 'Die klassische Originalversion von The Collector. Es gibt sie im Launcher nicht mehr. Die neue Version heißt The Collector (Unreal).',
+    folder: 'collector', poster: 'poster',
+    scenes: [{ img: 'title-1', cap: 'THE COLLECTOR', sub: 'Die alte Version' }, { img: 'house-1', cap: 'Das Miller-Haus.', sub: '' }, { img: 'title-1', cap: 'THE COLLECTOR', sub: 'Neu: The Collector (Unreal)', end: true }]
+  }
+];

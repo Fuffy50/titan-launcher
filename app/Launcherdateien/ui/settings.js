@@ -50,7 +50,7 @@ const SET = [
       sSeg('covName', 'Name auf dem Cover', 'Der große Titel im Bild', [['immer', 'Immer'], ['hover', 'Bei Maus'], ['nie', 'Nie']]),
       sSeg('tileBtn', 'Play-Knopf', 'Der Knopf unter dem Cover', [['immer', 'Immer'], ['hover', 'Bei Maus'], ['nie', 'Nie']]),
       sTog('tileInfo', 'Name und Spielzeit darunter', 'Die zwei Zeilen unter dem Cover'),
-      sTog('badges', 'Abzeichen', 'Beta, Update, Tokens und Herz auf dem Cover'),
+      sTog('badges', 'Abzeichen', 'Beta, Update und Herz auf dem Cover'),
       sTog('grayGet', 'Nicht installierte Spiele blasser', 'So siehst du sofort, was noch fehlt'),
       sTog('addTile', 'Kachel „Spiel hinzufügen“', 'Die gestrichelte Kachel am Ende')
     ] },
@@ -124,7 +124,6 @@ const SET = [
       sSeg('view', 'Ansicht', 'Kacheln oder Liste', [['grid', 'Kacheln'], ['list', 'Liste']]),
       sSeg('group', 'Gruppieren', 'Spiele in Abschnitte teilen', [['aus', 'Aus'], ['genre', 'Genre'], ['stand', 'Installiert']]),
       sTog('favFirst', 'Favoriten zuerst', 'Spiele mit Herz stehen immer oben'),
-      sTog('hideLock', 'Gesperrte ausblenden', 'Spiele, die noch Tokens kosten'),
       sTog('onlyInst', 'Nur installierte zeigen', 'Der Rest wird versteckt')
     ] },
     { h: 'Klicken und Anzeigen', i: 'sliders', o: [
@@ -533,7 +532,7 @@ document.addEventListener('change', e => {
 let PAL = null;
 function palItems() {
   const l = [];
-  S.games.forEach(g => l.push({ i: 'play', n: g.name, s: 'Spiel', w: (g.genre || '') + ' ' + (g.tags || []).join(' '), f: () => go('game', g.id) }));
+  libNow().forEach(g => l.push({ i: 'play', n: g.name, s: 'Spiel', w: (g.genre || '') + ' ' + (g.tags || []).join(' '), f: () => go('game', g.id) }));
   BUILTIN_GAMES.filter(b => !inLib(b.id)).forEach(b => l.push({ i: 'download', n: b.name, s: 'Im Katalog', w: b.genre, f: () => go('game', b.id) }));
   NAV.forEach(n => l.push({ i: n[1], n: n[2], s: 'Seite', w: '', f: () => go(n[0]) }));
   ARC.forEach(a => l.push({ i: 'joystick', n: a.n, s: 'Mini-Spiel', w: 'arcade ' + a.s, f: () => arcPlay(a.id) }));
