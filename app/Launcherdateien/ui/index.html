@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body class="tile-clean">
-<div id="bgfx"><canvas id="fxc"></canvas><div class="aurora"><i></i><i></i><i></i></div><div class="synth"></div></div>
+<div id="bgfx"><canvas id="fxc"></canvas><div id="bgpic"></div><div class="aurora"><i></i><i></i><i></i></div><div class="synth"></div></div>
 
 <header id="titlebar">
   <div class="tb-drag"></div>
@@ -26,6 +26,8 @@
     <div class="nav-ind"></div>
     <button data-go="home"></button>
     <button data-go="library"></button>
+    <button data-go="friends"></button>
+    <button data-go="profile"></button>
     <button data-go="downloads"></button>
     <button data-go="stats"></button>
     <button data-go="settings"></button>
@@ -55,6 +57,9 @@
 
 <script>window.APP_NAME = 'Titan Launcher'; window.__errs = []; window.addEventListener('error', function (e) { window.__errs.push(String(e.message) + ' @' + (e.lineno || '')); }); window.addEventListener('unhandledrejection', function (e) { window.__errs.push('promise: ' + String(e.reason)); });</script>
 <script src="data.js"></script>
+<script src="tokens.js"></script>
+<script src="plus.js"></script>
+<script src="friends.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

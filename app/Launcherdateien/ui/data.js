@@ -30,6 +30,20 @@ const THEMES = [
   { id: 'graphit',   name: 'Graphit',              bg: '#0f0f10', acc: '#e7e7e7', acc2: '#8b9099' },
   { id: 'hell',      name: 'Hell',                 bg: '#eef2f6', acc: '#0e7490', acc2: '#38bdf8', light: true },
   { id: 'papier',    name: 'Hell Pfirsich',        bg: '#f6efe9', acc: '#e4572e', acc2: '#f3a712', light: true },
+  { id: 'galaxie',   name: 'Galaxie',              bg: '#0b0714', acc: '#b388ff', acc2: '#ff6ec7' },
+  { id: 'polar',     name: 'Nordlicht',            bg: '#06120f', acc: '#7cffcb', acc2: '#74a8ff' },
+  { id: 'koenig',    name: 'Königsblau + Gold',    bg: '#080d20', acc: '#ffcf4a', acc2: '#3d5afe' },
+  { id: 'smaragd',   name: 'Smaragd',              bg: '#05130e', acc: '#34d399', acc2: '#fbbf24' },
+  { id: 'rubin',     name: 'Rubin',                bg: '#14060b', acc: '#ff4d6d', acc2: '#ffb3c1' },
+  { id: 'cyber',     name: 'Cyber-Gelb',           bg: '#0c0a12', acc: '#fcee0a', acc2: '#ff2a6d' },
+  { id: 'bubble',    name: 'Bubblegum',            bg: '#170d1a', acc: '#ff9de2', acc2: '#8fd3ff' },
+  { id: 'gewitter',  name: 'Gewitter',             bg: '#0d1117', acc: '#ffe14d', acc2: '#6b7fa3' },
+  { id: 'wueste',    name: 'Wüste',                bg: '#17110a', acc: '#f0b35a', acc2: '#d9603b' },
+  { id: 'beere',     name: 'Waldbeere',            bg: '#120914', acc: '#e05ccf', acc2: '#6d5dfc' },
+  { id: 'kupfer',    name: 'Kupfer',               bg: '#120c08', acc: '#e39a5b', acc2: '#9c5a2b' },
+  { id: 'schoko',    name: 'Minze + Schoko',       bg: '#14100d', acc: '#98f5d0', acc2: '#a47551' },
+  { id: 'schnee',    name: 'Hell Schnee',          bg: '#f3f8fc', acc: '#2563eb', acc2: '#7dd3fc', light: true },
+  { id: 'minze',     name: 'Hell Minze',           bg: '#eef7f1', acc: '#0b7d54', acc2: '#7cc59a', light: true },
   { id: 'eigen',     name: 'Eigene Farben',        bg: '#0b131c', acc: '#a5f3fc', acc2: '#5fb4d6', custom: true }
 ];
 
@@ -38,14 +52,21 @@ const TILE_STYLES = [
   { id: 'glass', name: 'Glas',          sub: 'Halb durchsichtig, verschwommen' },
   { id: 'neon',  name: 'Neon-Rahmen',   sub: 'Leuchtende Kante beim Hovern' },
   { id: 'cyber', name: 'Cyber-Ecken',   sub: 'Abgeschnittene Ecken, kantig' },
-  { id: 'retro', name: 'Retro-Pixel',   sub: 'Pixel-Rahmen wie früher' }
+  { id: 'retro', name: 'Retro-Pixel',   sub: 'Pixel-Rahmen wie früher' },
+  { id: 'holo',  name: 'Holo-Karte',    sub: 'Schimmert bunt wie eine seltene Karte' },
+  { id: 'comic', name: 'Comic',         sub: 'Dicke Ränder, Punkte und Schatten' },
+  { id: 'film',  name: 'Kino',          sub: 'Schwarze Balken und Filmlook' },
+  { id: 'soft',  name: 'Weich',         sub: 'Runde Kissen mit sanftem Licht' }
 ];
 
 const FONTS = [
   { id: 'modern', name: 'Modern',  css: '"Segoe UI Variable Display","Segoe UI Variable Text","Segoe UI",system-ui,sans-serif' },
   { id: 'gaming', name: 'Gaming',  css: 'Bahnschrift,"Segoe UI",system-ui,sans-serif' },
   { id: 'tech',   name: 'Technik', css: '"Cascadia Code","Cascadia Mono",Consolas,monospace' },
-  { id: 'rund',   name: 'Rund',    css: '"Trebuchet MS","Segoe UI",system-ui,sans-serif' }
+  { id: 'rund',   name: 'Rund',    css: '"Trebuchet MS","Segoe UI",system-ui,sans-serif' },
+  { id: 'edel',   name: 'Edel',    css: 'Constantia,Georgia,"Times New Roman",serif' },
+  { id: 'comic',  name: 'Comic',   css: '"Comic Sans MS","Segoe UI",sans-serif' },
+  { id: 'hand',   name: 'Handschrift', css: '"Segoe Print","Segoe UI",sans-serif' }
 ];
 
 const BG_EFFECTS = [
@@ -54,14 +75,42 @@ const BG_EFFECTS = [
   { id: 'stars',    name: 'Sterne' },
   { id: 'particles', name: 'Partikel' },
   { id: 'aurora',   name: 'Aurora' },
-  { id: 'grid',     name: 'Retro-Gitter' }
+  { id: 'grid',     name: 'Retro-Gitter' },
+  { id: 'rain',     name: 'Regen' },
+  { id: 'embers',   name: 'Funken' },
+  { id: 'bubbles',  name: 'Blasen' },
+  { id: 'petals',   name: 'Blütenblätter' },
+  { id: 'flies',    name: 'Glühwürmchen' },
+  { id: 'code',     name: 'Code-Regen' },
+  { id: 'warp',     name: 'Lichtgeschwindigkeit' }
 ];
+
+/* Fertige Looks: setzen mehrere Einstellungen auf einmal */
+const LOOKS = [
+  ['frostnacht', 'Frostnacht', 'Eisblau mit Schnee', 'frost', 'clean', 'modern', 'snow', 2, 40],
+  ['neoncity', 'Neon-City', 'Pink, Regen und viel Leuchten', 'neonpink', 'neon', 'gaming', 'rain', 1, 90],
+  ['hacker', 'Hacker', 'Grüner Code auf Schwarz', 'matrix', 'cyber', 'tech', 'code', 0, 70],
+  ['arcade', 'Arcade', 'Pixel und Retro-Gitter', 'vapor', 'retro', 'tech', 'grid', 0, 60],
+  ['weltraum', 'Weltraum', 'Mit Lichtgeschwindigkeit', 'galaxie', 'holo', 'gaming', 'warp', 2, 70],
+  ['horror', 'Horrornacht', 'Blutrot und Funken', 'blutrot', 'film', 'edel', 'embers', 1, 30],
+  ['comicheft', 'Comic-Heft', 'Knallgelb mit dicken Rändern', 'cyber', 'comic', 'comic', 'none', 2, 20],
+  ['lagerfeuer', 'Lagerfeuer', 'Warm und gemütlich', 'lava', 'soft', 'rund', 'embers', 3, 60],
+  ['unterwasser', 'Unterwasser', 'Glas und Blasen', 'tiefsee', 'glass', 'rund', 'bubbles', 3, 50],
+  ['bluete', 'Kirschgarten', 'Rosa Blütenblätter', 'sakura', 'soft', 'rund', 'petals', 3, 40],
+  ['zauberwald', 'Zauberwald', 'Glühwürmchen im Grünen', 'smaragd', 'glass', 'edel', 'flies', 2, 60],
+  ['polarlicht', 'Polarlicht', 'Türkise Lichter am Himmel', 'polar', 'glass', 'modern', 'aurora', 3, 60],
+  ['kino', 'Kinosaal', 'Schwarz, Gold und Balken', 'gold', 'film', 'edel', 'none', 1, 30],
+  ['schatz', 'Schatzkammer', 'Königsblau mit Holo-Karten', 'koenig', 'holo', 'edel', 'stars', 2, 60],
+  ['schlicht', 'Ganz schlicht', 'Grau, ruhig, ohne Effekte', 'graphit', 'clean', 'modern', 'none', 2, 0],
+  ['hell', 'Heller Tag', 'Weiß und Blau', 'schnee', 'soft', 'modern', 'none', 3, 20]
+].map(l => ({ id: l[0], name: l[1], sub: l[2], set: { theme: l[3], tile: l[4], font: l[5], bgfx: l[6], radius: l[7], glow: l[8] } }));
 
 const DEFAULT_SETTINGS = {
   theme: 'frost', custom: { bg: '#0b131c', acc: '#a5f3fc', acc2: '#5fb4d6' },
   tile: 'clean', tileSize: 2, radius: 2, font: 'modern', anim: 'full', tilt: true, glow: 40,
   bgfx: 'none', sidebar: 'wide', autoplay: true, minimize: true, restore: true,
-  sort: 'recent', view: 'grid', season: true, vol: .8
+  sort: 'recent', view: 'grid', season: true, vol: .8,
+  bgimg: '', bgdim: 60
 };
 
 /* Farben fuer Konto-Bilder */
@@ -110,6 +159,9 @@ const ICONS = {
   compass: '<circle cx="12" cy="12" r="8.5"/><path d="m15.5 8.5-2 5-5 2 2-5Z"/>',
   upload: '<path d="M12 15.5V4.5"/><path d="m7 9 5-5 5 5"/><path d="M4.5 19.5h15"/>',
   copy: '<rect x="8.5" y="8.5" width="11" height="11" rx="2"/><path d="M15.5 8.5V6a1.5 1.5 0 0 0-1.5-1.5H6A1.5 1.5 0 0 0 4.5 6v8A1.5 1.5 0 0 0 6 15.5h2.5"/>',
+  token: '<circle cx="12" cy="12" r="9" fill="currentColor" fill-opacity=".2"/><path d="M8 8.5h8M12 8.5v7.5" stroke-width="2.4"/>',
+  image: '<rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.6"/><path d="m4 17 5-4 3.5 2.5L16 11l4.5 5"/>',
+  dice: '<rect x="4" y="4" width="16" height="16" rx="3.5"/><path d="M8.5 8.5h.01M15.5 8.5h.01M12 12h.01M8.5 15.5h.01M15.5 15.5h.01" stroke-width="2.6"/>',
   chat: '<path d="M4.5 6.5a2 2 0 0 1 2-2h11a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H10l-4 3.5v-3.5h0.5a2 2 0 0 1-2-2Z"/><path d="M9 10.5h.01M12 10.5h.01M15 10.5h.01"/>'
 };
 function icon(name, cls) {
@@ -119,11 +171,12 @@ function icon(name, cls) {
 /* Spiele-Katalog (alle Spiele, die es gerade gibt). Man muss sie erst herunterladen.
    src = Entwickler-Ordner relativ zu "Dokumente" (wenn vorhanden, kommt der Download von dort, sonst aus dem
    Paket Launcherdateien\Store\<id>). exe = Start-Datei im Spielordner.
+   cost = so viele Tokens kostet das Freischalten (tokens.js), ohne cost ist es frei. mp = man kann Freunde einladen (friends.js).
    trailer/loop = fertige Videos in assets/games/<folder>/ (Trailer mit Musik, Loop stumm fuer die Startseite). */
 const BUILTIN_GAMES = [
   /* Unreal-Engine-5-Versionen (Projekte in Dokumente\Unreal Projects, gepackt nach Build\Windows) */
   {
-    id: 'the-collector-ue', name: 'The Collector (Unreal)', src: 'Unreal Projects\\TheCollector\\Build\\Windows', exe: 'TheCollector.exe',
+    id: 'the-collector-ue', name: 'The Collector (Unreal)', cost: 200, mp: true, src: 'Unreal Projects\\TheCollector\\Build\\Windows', exe: 'TheCollector.exe',
     genre: 'Horror-Comedy', tags: ['Horror', 'Comedy', 'Mehrspieler', 'Unreal Engine 5'], color: '#e23b3b', coverStyle: 'creepy',
     tagline: 'Neu gebaut in Unreal Engine 5. Jetzt mit Mehrspieler.',
     desc: 'The Collector, komplett neu gebaut in Unreal Engine 5 – mit echtem Licht und Schatten. Drei Häuser: das Miller-Haus, das alte Museum und das Spielzeug-Hotel. Sammle die Teile des Hearthlight, versteck dich vor dem blinden Lauscher und entkomme im Finale dem Sammler selbst. Mit Opa Tannenzapf, Story-Momenten und einem Ende, das du nicht erwartest. Neu: Mehrspieler für bis zu 4 Spieler mit 5-stelligem Raum-Code und Proximity-Voice – wer in deiner Nähe ist, hört dich. (Beta)',
@@ -132,7 +185,7 @@ const BUILTIN_GAMES = [
       { img: 'ue-1', cap: 'THE COLLECTOR', sub: 'Neu gebaut in Unreal Engine 5. Jetzt mit Mehrspieler.' },
       { img: 'ue-2', cap: 'Das Miller-Haus.', sub: 'Pip ist weg.' },
       { img: 'ue-3', cap: 'Das alte Museum.', sub: 'Die Wächter sind nach Hause gegangen. Etwas anderes nicht.' },
-      { img: 'ue-4', cap: 'Das Spielzeug-Hotel.', sub: 'Hier wartet Pip.', bright: true },
+      { img: 'ue-4', cap: 'Es fing so gemütlich an.', sub: 'Dann ging das Feuer aus.' },
       { img: 'ue-5', cap: 'Und ER wartet auch.', sub: '' },
       { img: 'ue-1', cap: 'THE COLLECTOR', sub: 'Jetzt in deiner Bibliothek', end: true }
     ]
@@ -140,7 +193,7 @@ const BUILTIN_GAMES = [
   /* Wunsch (19.12.2026, spaet): die klassische HTML-Version wieder rein, damit man zusammen spielen kann
      (Mehrspieler bis 4 mit Proximity-Voice). Seit 20.12.2026 hat auch die Unreal-Version Mehrspieler; Classic bleibt drin. Die Id bleibt 'the-collector'. */
   {
-    id: 'the-collector', name: 'The Collector (Classic)', src: 'The Collector\\App\\The Collector', exe: 'TheCollector.exe',
+    id: 'the-collector', name: 'The Collector (Classic)', mp: true, src: 'The Collector\\App\\The Collector', exe: 'TheCollector.exe',
     genre: 'Horror-Comedy', tags: ['Horror', 'Comedy', 'Weihnachten', 'Koop'], color: '#e23b3b', coverStyle: 'creepy',
     tagline: 'Die Originalversion. Mit Mehrspieler.',
     desc: 'Die klassische Originalversion von The Collector. Du bist ein kleiner Wichtel, und der Sammler hat deinen Freund Pip geschnappt. Schleich dich durch das Miller-Haus, das alte Museum und das Spielzeug-Hotel – vorbei an blinden Lauschern, die jedes Geräusch hören. Sogar deine echte Stimme übers Mikrofon. Mit Mehrspieler für bis zu 4 Wichtel (Raum-Code) und Proximity-Voice-Chat.',
@@ -188,7 +241,7 @@ const BUILTIN_GAMES = [
      Fehlt der Build-Ordner noch, steht beim Spiel "Bald verfügbar" (nicht installierbar). */
   {
     /* Wunsch (22.12.2026): "das richtige Game" - LAST RIDE 1.0, keine Beta mehr. Drei Inseln, online mit Freunden per Raum-Code. */
-    id: 'last-ride', name: 'LAST RIDE', beta: false, src: 'Unreal Projects\\LastRide\\Build\\Windows', exe: 'LastRide.exe',
+    id: 'last-ride', name: 'LAST RIDE', beta: false, cost: 250, mp: true, src: 'Unreal Projects\\LastRide\\Build\\Windows', exe: 'LastRide.exe',
     genre: 'Battle Royale', tags: ['Shooter', 'Online', '3 Inseln', 'Bots', 'Skins', 'Unreal Engine 5'], color: '#f97316', coverStyle: 'dusk',
     tagline: 'Der Jahrmarkt hat geschlossen. Für immer.',
     desc: 'Battle Royale auf drei Inseln: dem verlassenen Jahrmarkt, dem verschneiten Snowdrift Harbor und dem Wüsten-Autokino Dustbowl Drive-In. Spring aus dem Ballon, öffne deinen Fallschirm, loote Truhen und sei der Letzte, der steht. Allein gegen Bots oder online mit Freunden per Raum-Code, in Solo, Duos, Squads oder Team Rumble 10 gegen 10. Bauen und Editieren, Schild-Fizz, Shotgun, SMG, Pistole und mehr, und ein Sturm, der immer näher kommt. Dazu 18 Skins, Waffen-Wraps, Spitzhacken, Emotes und ein Item Shop, der jeden Tag wechselt. Gebaut in Unreal Engine 5.',
@@ -205,7 +258,7 @@ const BUILTIN_GAMES = [
   /* Wunsch (21.12.2026): Swing-Helden-Demo HIGHWIRE (HTML + Three.js im eigenen Fenster, braucht Internet fuer Three.js).
      Quelle: Documents\Highwire (Highwire.html, exe\build-exe.ps1). Das richtige Spiel (Phase 2) kommt erst nach dem "los". */
   {
-    id: 'highwire', name: 'HIGHWIRE', beta: true, src: 'Highwire\\App\\Highwire', exe: 'Highwire.exe',
+    id: 'highwire', name: 'HIGHWIRE', beta: true, cost: 300, src: 'Highwire\\App\\Highwire', exe: 'Highwire.exe',
     genre: 'Action / Open World', tags: ['Superheld', 'Swingen', 'Open World', 'Demo'], color: '#2ef2e0', coverStyle: 'dusk',
     tagline: 'Port Halden braucht einen Helden.',
     desc: 'Du bist Theo Marsh, 19, Student und Aushilfe in einer Fahrradwerkstatt – und heimlich HIGHWIRE. Schwing dich an Seilen durch Port Halden bei Sonnenuntergang, zieh dich mit Q blitzschnell an Kanten, lauf Wände hoch und stoppe drei Diebe am Hafen. Mit First- und Third-Person-Kamera (V). Spielbare Demo, das richtige Spiel kommt später.',

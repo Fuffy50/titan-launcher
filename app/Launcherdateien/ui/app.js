@@ -65,7 +65,7 @@ let selfToldFor = '';  // fuer welche Version schon Bescheid gegeben wurde
 function freshRoot() { return { v: 2, accounts: [], last: null, installDir: '' }; }
 function newSettings() { return Object.assign({}, DEFAULT_SETTINGS, { custom: Object.assign({}, DEFAULT_SETTINGS.custom) }); }
 function newAccount(name, color) {
-  return { id: 'a' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name: name, color: color || AVATAR_COLORS[0], pw: null, remember: true, created: Date.now(), games: [], settings: newSettings() };
+  return { id: 'a' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name: name, color: color || AVATAR_COLORS[0], pw: null, remember: true, created: Date.now(), games: [], settings: newSettings(), tok: tokNew() };
 }
 function normAccount(a) {
   a.settings = Object.assign({}, DEFAULT_SETTINGS, a.settings || {});
@@ -77,6 +77,7 @@ function normAccount(a) {
   if (!a.color) a.color = AVATAR_COLORS[0];
   if (a.remember == null) a.remember = true;
   if (!a.name) a.name = 'Spieler';
+  tokOf(a); plusOf(a);
   return a;
 }
 function loadData(raw) {
@@ -249,6 +250,11 @@ function applySettings(stIn) {
   b.classList.toggle('sb-compact', st.sidebar === 'compact');
   b.classList.remove(...BG_EFFECTS.map(f => 'fx-' + f.id));
   b.classList.add('fx-' + st.bgfx);
+  // eigenes Hintergrundbild (nur Bilder aus dem Daten-Ordner)
+  const pic = typeof st.bgimg === 'string' && /^https:\/\/titan\.data\/[^"'()\\\s]+$/.test(st.bgimg) ? st.bgimg : '';
+  $('#bgpic').style.backgroundImage = pic ? 'url("' + pic + '")' : '';
+  b.classList.toggle('has-pic', !!pic);
+  r.setProperty('--picdim', clamp(st.bgdim, 0, 95) + '%');
   const xm = applySeason(st);
   FX.set(st.anim === 'off' ? 'none' : (st.bgfx === 'none' && xm ? 'snow-light' : st.bgfx));
   host.send({ t: 'chrome', bg: th.bg, border: mixHex(th.bg, ink, .14) });
@@ -302,9 +308,9 @@ const FX = {
     this.c = $('#fxc'); this.x = this.c.getContext('2d');
     this.resize();
     this.parts = [];
-    if (['snow', 'snow-light', 'stars', 'particles'].indexOf(kind) < 0) { this.x.clearRect(0, 0, this.w, this.h); return; }
-    const n = kind === 'snow' ? 140 : kind === 'snow-light' ? 60 : kind === 'stars' ? 180 : 70;
-    for (let i = 0; i < n; i++) this.parts.push(this.make(true));
+    const N = { snow: 140, 'snow-light': 60, stars: 180, particles: 70, rain: 150, embers: 70, bubbles: 34, petals: 44, flies: 40, warp: 150, code: Math.ceil(this.w / 22) };
+    if (!N[kind]) { this.x.clearRect(0, 0, this.w, this.h); return; }
+    for (let i = 0; i < N[kind]; i++) this.parts.push(this.make(true, i));
     const loop = () => { this.raf = requestAnimationFrame(loop); if (!document.hidden) this.draw(); };
     loop();
   },
@@ -314,13 +320,22 @@ const FX = {
     this.c.width = this.w * d; this.c.height = this.h * d;
     this.x.setTransform(d, 0, 0, d, 0, 0);
   },
-  make(any) {
-    const w = this.w, h = this.h, k = this.kind;
+  make(any, i) {
+    const w = this.w, h = this.h, k = this.kind, R = Math.random;
+    if (k === 'rain') return { x: R() * (w + 160), y: any ? R() * h : -40, l: 12 + R() * 20, v: 9 + R() * 9, a: .12 + R() * .3 };
+    if (k === 'embers') return { x: R() * w, y: any ? R() * h : h + 10, r: .8 + R() * 2.2, v: .4 + R() * 1.3, s: R() * 6.28, a: .35 + R() * .6 };
+    if (k === 'bubbles') return { x: R() * w, y: any ? R() * h : h + 40, r: 4 + R() * 24, v: .3 + R() * .9, s: R() * 6.28, a: .12 + R() * .2 };
+    if (k === 'petals') return { x: R() * w, y: any ? R() * h : -20, r: 4 + R() * 6, v: .5 + R(), s: R() * 6.28, t: R() * 6.28, a: .4 + R() * .45 };
+    if (k === 'flies') return { x: R() * w, y: R() * h, r: 1.4 + R() * 1.8, s: R() * 6.28, sp: .01 + R() * .03, d: R() * 6.28 };
+    if (k === 'warp') return { t: R() * 6.283, d: any ? R() : .02 + R() * .1, v: .003 + R() * .008 };
+    if (k === 'code') return { x: i * 22, y: R() * h * 1.4 - h * .4, v: 9 + R() * 12, c: Array.from({ length: 14 }, () => this.sign()) };
     if (k === 'snow' || k === 'snow-light') return { x: Math.random() * w, y: any ? Math.random() * h : -10, r: .6 + Math.random() * 2.4, v: .3 + Math.random() * 1.1, s: Math.random() * 6.28, a: .25 + Math.random() * .55 };
     if (k === 'stars') return { x: Math.random() * w, y: Math.random() * h, r: .3 + Math.random() * 1.4, s: Math.random() * 6.28, sp: .01 + Math.random() * .03 };
     return { x: Math.random() * w, y: Math.random() * h, vx: (Math.random() - .5) * .35, vy: (Math.random() - .5) * .35, r: 1 + Math.random() * 2 };
   },
+  sign() { return 'アイウエオカキクケコサシスセソ0123456789TITAN<>/+*'.charAt(Math.floor(Math.random() * 35)); },
   draw() {
+    if (this.kind === 'code' && (this.n = (this.n || 0) + 1) % 4) return;   // Code-Regen braucht nur ein Viertel der Bilder
     const x = this.x, w = this.w, h = this.h, cs = getComputedStyle(document.documentElement);
     const ink = cs.getPropertyValue('--ink').trim() || '#fff', acc = cs.getPropertyValue('--acc').trim() || '#a5f3fc';
     x.clearRect(0, 0, w, h);
@@ -345,6 +360,54 @@ const FX = {
         x.globalAlpha = 1 - s.l / 700; x.strokeStyle = g; x.lineWidth = 1.6;
         x.beginPath(); x.moveTo(s.x + s.l - 120, s.y + (s.l - 120) * .45); x.lineTo(s.x + s.l, s.y + s.l * .45); x.stroke();
         if (s.l > 700) this.shoot = null;
+      }
+    } else if (this.kind === 'rain') {
+      x.strokeStyle = acc; x.lineWidth = 1.2;
+      for (const p of this.parts) {
+        p.y += p.v; p.x -= p.v * .18; if (p.y > h + 30) Object.assign(p, this.make(false));
+        x.globalAlpha = p.a; x.beginPath(); x.moveTo(p.x, p.y); x.lineTo(p.x + p.l * .18, p.y - p.l); x.stroke();
+      }
+    } else if (this.kind === 'embers') {
+      const acc2 = cs.getPropertyValue('--acc2').trim() || acc;
+      for (const p of this.parts) {
+        p.y -= p.v; p.s += .03; p.x += Math.sin(p.s) * .6; if (p.y < -10) Object.assign(p, this.make(false));
+        x.globalAlpha = p.a * clamp(p.y / h, 0, 1); x.fillStyle = p.r > 1.9 ? acc2 : acc; x.beginPath(); x.arc(p.x, p.y, p.r, 0, 6.283); x.fill();
+        x.globalAlpha *= .18; x.beginPath(); x.arc(p.x, p.y, p.r * 4, 0, 6.283); x.fill();
+      }
+    } else if (this.kind === 'bubbles') {
+      x.strokeStyle = acc; x.lineWidth = 1.4; x.fillStyle = ink;
+      for (const p of this.parts) {
+        p.y -= p.v; p.s += .015; p.x += Math.sin(p.s) * .4; if (p.y < -40) Object.assign(p, this.make(false));
+        x.globalAlpha = p.a; x.beginPath(); x.arc(p.x, p.y, p.r, 0, 6.283); x.stroke();
+        x.globalAlpha = p.a * .3; x.fill(); x.globalAlpha = p.a * 1.6; x.beginPath(); x.arc(p.x - p.r * .35, p.y - p.r * .35, p.r * .18, 0, 6.283); x.fill();
+      }
+    } else if (this.kind === 'petals') {
+      for (const p of this.parts) {
+        p.y += p.v; p.s += .02; p.t += .015; p.x += Math.sin(p.s) * .9 + .25; if (p.y > h + 20 || p.x > w + 20) Object.assign(p, this.make(false));
+        x.save(); x.translate(p.x, p.y); x.rotate(p.t); x.scale(1, .45 + Math.abs(Math.sin(p.s)) * .5); x.globalAlpha = p.a; x.fillStyle = acc;
+        x.beginPath(); x.moveTo(0, -p.r); x.quadraticCurveTo(p.r * 1.1, 0, 0, p.r); x.quadraticCurveTo(-p.r * 1.1, 0, 0, -p.r); x.fill(); x.restore();
+      }
+    } else if (this.kind === 'flies') {
+      x.fillStyle = acc;
+      for (const p of this.parts) {
+        p.s += p.sp; p.d += (Math.random() - .5) * .12; p.x = (p.x + Math.cos(p.d) * .4 + w) % w; p.y = (p.y + Math.sin(p.d) * .3 + h) % h;
+        const a = Math.max(0, Math.sin(p.s)); x.globalAlpha = a * .9; x.beginPath(); x.arc(p.x, p.y, p.r, 0, 6.283); x.fill();
+        x.globalAlpha = a * .14; x.beginPath(); x.arc(p.x, p.y, p.r * 6, 0, 6.283); x.fill();
+      }
+    } else if (this.kind === 'warp') {
+      const cx = w / 2, cy = h / 2, m = Math.hypot(cx, cy); x.lineCap = 'round';
+      for (const p of this.parts) {
+        const o = p.d; p.d += p.v * (.25 + p.d * 2.2); if (p.d > 1.05) { Object.assign(p, this.make(false)); continue; }
+        const c = Math.cos(p.t), s = Math.sin(p.t), b = Math.max(0, o - p.d * .05);
+        x.globalAlpha = Math.min(.75, p.d * 1.1); x.strokeStyle = p.v > .009 ? acc : ink; x.lineWidth = .5 + p.d * 1.8;
+        x.beginPath(); x.moveTo(cx + c * b * m, cy + s * b * m); x.lineTo(cx + c * p.d * m, cy + s * p.d * m); x.stroke();
+      }
+    } else if (this.kind === 'code') {
+      x.font = '15px Consolas, monospace'; x.fillStyle = acc;
+      for (const p of this.parts) {
+        p.y += p.v; if (p.y - 14 * 18 > h) p.y = -Math.random() * h * .5;
+        p.c.pop(); p.c.unshift(this.sign());
+        for (let i = 0; i < p.c.length; i++) { const y = p.y - i * 18; if (y < -18 || y > h + 18) continue; x.globalAlpha = (i ? .34 : .75) * (1 - i / p.c.length); x.fillText(p.c[i], p.x, y); }
       }
     } else {
       x.fillStyle = acc; x.strokeStyle = acc;
@@ -611,6 +674,7 @@ function play(g, alt) {
 
 /* Der grosse Knopf: je nach Zustand spielen, herunterladen, Downloads zeigen … */
 function primary(id, el) {
+  if (tokLocked(id)) { tokAsk(id); return; }
   let g = gameById(id);
   const isCat = el && el.classList.contains('catbtn');
   const st = gstate(g || catGame(id));
@@ -635,6 +699,7 @@ function primary(id, el) {
 /* ================= Downloads ================= */
 function startDownload(id, fromEl, quiet, betaOk) {
   const b = catalog(id); if (!b) return;
+  if (tokLocked(id)) { if (!quiet) tokAsk(id); return; }   // kostet Tokens und ist noch nicht freigeschaltet
   tlog('Download/Update angefragt: ' + id + (SCAN[id] && SCAN[id].inst ? ' (installiert: ' + (SCAN[id].instSig || '?') + ')' : ' (neu)'));
   // Beta: erst fragen (nur bei einer neuen Installation, nicht bei Updates oder wenn es schon laedt)
   if (b.beta && !betaOk && !(DL.cur && DL.cur.id === id) && DL.q.indexOf(id) < 0 && !(SCAN[id] && SCAN[id].inst)) {
@@ -656,7 +721,7 @@ function startDownload(id, fromEl, quiet, betaOk) {
   DL.q.push(id);
   const upd = s && s.inst;
   if (!quiet) toast(DL.cur ? b.name + ' ist in der Warteschlange' : (upd ? b.name + ' wird aktualisiert' : b.name + ' wird heruntergeladen'),
-    DL.cur ? 'Startet direkt nach dem aktuellen Download.' : (s && s.size ? fmtSize(s.size) + ' · ' : '') + (wasIn ? 'Fortschritt unter Downloads.' : 'Und es ist jetzt in deiner Bibliothek.'), 'download');
+    DL.cur ? 'Startet direkt nach dem aktuellen Download.' : (upd ? (updSize(s) != null ? 'Nur ' + fmtSize(updSize(s)) + ' · ' : 'Es wird nur geladen, was sich geändert hat. ') : s && s.size ? fmtSize(s.size) + ' · ' : '') + (wasIn ? 'Fortschritt unter Downloads.' : 'Und es ist jetzt in deiner Bibliothek.'), 'download');
   if (fromEl && fromEl.getBoundingClientRect) flyToDownloads(fromEl, b);
   pump();
   updateRunUI();
@@ -679,20 +744,29 @@ function pump() {
   const id = DL.q.shift(), b = catalog(id);
   DL.cur = { id, phase: 'prep', done: 0, total: (SCAN[id] && SCAN[id].size) || 0, vdone: 0, vtotal: 0, speed: 0, paused: false, start: Date.now() };
   const on = SCAN[id] && SCAN[id].src === 'online' ? SCAN[id].online : null;
-  if (host.ok) host.send(Object.assign({ t: 'install', id, dev: devDir(b), root: installRoot() }, on ? { url: on.url, sha: on.sha256 || '', size: on.size || 0, ver: on.ver } : {}));
+  if (host.ok) host.send(Object.assign({ t: 'install', id, dev: devDir(b), root: installRoot() }, on ? { url: on.url, sha: on.sha256 || '', size: on.size || 0, ver: on.ver, man: on.man || '', manSha: on.manSha || '' } : {}));
   else simulateDl(DL.cur);
   updateRunUI();
 }
 function dlPct() {
   const c = DL.cur; if (!c) return 0;
   if (c.phase === 'prep') return 0;
-  if (c.phase === 'down') return c.total ? 94 * c.done / c.total : 0;
+  const a = c.chk ? 12 : 0;   // Update: erst schauen, was sich geaendert hat, dann laden
+  if (c.phase === 'check') return c.vtotal ? a * Math.min(1, c.vdone / c.vtotal) : 0;
+  if (c.phase === 'down') return c.total ? a + (94 - a) * c.done / c.total : a;
   if (c.phase === 'verify') return 94 + 5 * (c.vtotal ? c.vdone / c.vtotal : 0);
   return 99.5;
 }
-const PHASES = { prep: 'Wird vorbereitet …', down: 'Wird heruntergeladen', verify: 'Wird überprüft', install: 'Wird installiert' };
+const PHASES = { prep: 'Wird vorbereitet …', check: 'Änderungen werden gesucht', down: 'Wird heruntergeladen', verify: 'Wird überprüft', install: 'Wird installiert' };
+const phaseText = c => c.phase === 'down' && c.delta ? 'Änderungen werden geladen' : PHASES[c.phase];
+/* Groesse des Updates von der installierten Version aus (steht in der Update-Liste), sonst null */
+function updSize(s) {
+  const f = s && s.inst && s.src === 'online' && s.online && s.online.from, v = String((s && s.instSig) || '').replace(/^online:/, '');
+  return f && typeof f[v] === 'number' ? f[v] : null;
+}
 function dlInfo() {
   const c = DL.cur; if (!c) return '';
+  if (c.phase === 'check') return (c.paused ? 'Pausiert · ' : '') + 'Es wird nur geladen, was sich geändert hat';
   if (c.paused) return 'Pausiert · ' + fmtSize(c.done) + ' von ' + fmtSize(c.total);
   if (c.phase === 'down') return fmtSize(c.done) + ' von ' + fmtSize(c.total) + (c.speed ? ' · ' + fmtSize(c.speed) + '/s · ' + fmtEta((c.total - c.done) / c.speed) : '');
   if (c.phase === 'verify') return 'Datei ' + c.vdone + ' von ' + c.vtotal;
@@ -759,6 +833,8 @@ function mergeOnline() {
     let url = o.url; try { url = new URL(o.url, UPD_URL).href; } catch (e) { }
     s.src = 'online'; s.srcSig = 'online:' + o.ver; s.size = o.size || s.size;
     s.online = { url, ver: o.ver, size: o.size || 0, sha256: o.sha256 || '' };
+    // Datei-Liste fuer Teil-Updates (nur geaenderte Stuecke laden)
+    if (o.man && o.man.url && o.man.sha256) { try { s.online.man = new URL(o.man.url, UPD_URL).href; s.online.manSha = o.man.sha256; s.online.from = o.man.from || {}; } catch (e) { } }
   }
 }
 function verGt(a, b) {
@@ -916,11 +992,12 @@ function onHost(m) {
     case 'launched':
       if (!g) break;
       RUN[g.id] = 'run'; g.launches = (g.launches || 0) + 1; g.lastPlayed = Date.now(); save(); updateRunUI(); renderSidebar();
+      plusStart(g.id); FR.soon();
       if (S.settings.minimize && host.ok && !TEST) setTimeout(() => { if (RUN[g.id]) { minimizedForGame = true; host.send({ t: 'min' }); } }, 1500);
       break;
     case 'exited': {
       if (!m.id) break;
-      delete RUN[m.id];
+      delete RUN[m.id]; FR.soon();
       if (m.code) {
         // Spiel hat sich mit Fehlercode beendet -> wahrscheinlich abgestuerzt: Fehlerfenster mit "Fehler hochladen"
         const cs = Math.max(0, Math.round(m.secs || 0)), hex = '0x' + (m.code >>> 0).toString(16).toUpperCase(), early = cs < 20;
@@ -939,8 +1016,9 @@ function onHost(m) {
       if (!gg) break;
       const secs = Math.max(0, Math.round(m.secs || 0));
       gg.playSecs = (gg.playSecs || 0) + secs; gg.lastPlayed = Date.now(); save();
+      const tk = plusPlayed(acc, gg.id, secs);
       if (minimizedForGame && S && S.settings.restore && !Object.keys(RUN).length) { minimizedForGame = false; host.send({ t: 'restore' }); }
-      toast('Session beendet: ' + gg.name, '+' + fmtPlay(secs) + ' Spielzeit · gesamt ' + fmtPlay(gg.playSecs), 'clock');
+      toast('Session beendet: ' + gg.name, '+' + fmtPlay(secs) + ' Spielzeit' + (tk ? ' · +' + tk + (tk === 1 ? ' Token' : ' Tokens') : ' · gesamt ' + fmtPlay(gg.playSecs)), 'clock');
       if (S) refresh();
       break;
     }
@@ -965,7 +1043,8 @@ function onHost(m) {
     case 'dl':
       if (DL.cur && DL.cur.id === m.id) {
         const c = DL.cur;
-        if (m.phase === 'down' || m.phase === 'prep') { c.done = m.done; c.total = m.total || c.total; if (m.speed || m.phase === 'prep') c.speed = m.speed; }
+        if (m.phase === 'down' || m.phase === 'prep') { c.done = m.done; if (m.phase === 'down' && c.chk) { c.total = m.total; c.delta = !(SCAN[c.id] && SCAN[c.id].size) || m.total < SCAN[c.id].size; } else c.total = m.total || c.total; if (m.speed || m.phase === 'prep') c.speed = m.speed; }
+        else if (m.phase === 'check') { c.chk = true; c.vdone = m.done; c.vtotal = m.total; }
         else if (m.phase === 'verify') { c.vdone = m.done; c.vtotal = m.total; c.done = c.total; }
         if (c.phase !== m.phase) { c.phase = m.phase; }
         updateRunUI();
@@ -976,7 +1055,7 @@ function onHost(m) {
       SCAN[m.id] = Object.assign(SCAN[m.id] || {}, { inst: true, dir: m.dir, instSig: m.sig, srcSig: m.sig, instSize: m.size });
       DL.done.unshift({ id: m.id, at: Date.now(), size: m.size });
       DL.cur = null;
-      if (b) toast(b.name + ' ist bereit!', 'Installiert · ' + fmtSize(m.size) + '. Viel Spaß beim Zocken!', 'check');
+      if (b) toast(b.name + ' ist bereit!', (m.delta ? 'Aktualisiert · nur ' + (m.loaded < 1e5 ? '0,1 MB' : fmtSize(m.loaded)) + ' geladen' : 'Installiert · ' + fmtSize(m.size)) + '. Viel Spaß beim Zocken!', 'check');
       if (TEST) host.send({ t: 'log', msg: 'dlDone ' + m.id + ' ' + m.dir });
       const btn = $('[data-play="' + m.id + '"]');
       if (btn) { const r = btn.getBoundingClientRect(); if (r.width) burst(r.left + r.width / 2, r.top + r.height / 2); else burst(); } else burst(innerWidth - 120, innerHeight - 90, 70);
@@ -1066,6 +1145,7 @@ function paintPlay(b) {
   const big = b.classList.contains('btn-play');
   if (b.classList.contains('catbtn') && !inLib(id)) st = 'add';
   if (isSoon(id) && !RUN[id] && !(DL.cur && DL.cur.id === id) && DL.q.indexOf(id) < 0) st = 'soon';
+  if (tokLocked(id) && st !== 'soon') st = 'lock';
   const pct = Math.floor(dlPct());
   if (b.dataset.st !== st) {
     b.dataset.st = st;
@@ -1081,6 +1161,7 @@ function paintPlay(b) {
       case 'down': case 'paused': h = '<span class="pf"></span><span class="pl"></span>'; break;
       case 'unavail': h = icon('warn') + 'Nicht verfügbar'; break;
       case 'soon': h = icon('clock') + 'Bald verfügbar'; break;
+      case 'lock': h = icon('token') + tokCost(id) + ' Tokens'; break;
       case 'checking': h = '<span class="spin"></span>'; break;
       case 'update': h = icon('refresh') + 'Update'; break;
       default: h = icon('play') + (big ? 'Spielen' : 'Play');
@@ -1099,7 +1180,7 @@ function badgesHtml(g) {
     (st === 'running' || st === 'starting' ? '<span class="badge live"><span class="dot-live"></span>Läuft</span>' : '') +
     (st === 'missing' ? '<span class="badge warn">' + icon('warn') + 'Datei fehlt</span>' : '') +
     (st === 'update' ? '<span class="badge upd">' + icon('refresh') + 'Update</span>' : '') +
-    (st === 'get' ? '<span class="badge dim">' + icon('download') + 'Nicht installiert</span>' : '') +
+    (tokLocked(g.id) ? '<span class="badge lock">' + icon('lock') + 'Gesperrt</span>' : st === 'get' ? '<span class="badge dim">' + icon('download') + 'Nicht installiert</span>' : '') +
     (g.fav ? '<span class="badge fav">' + icon('heart') + '</span>' : '');
 }
 function updateRunUI() {
@@ -1135,13 +1216,13 @@ function paintSbDl() {
   }
   el.classList.add('on');
   el.classList.toggle('paused', !!c.paused);
-  $('.p', el).textContent = c.paused ? 'Pausiert · ' + Math.floor(dlPct()) + ' %' : (c.phase === 'down' ? Math.floor(dlPct()) + ' % · ' + (c.speed ? fmtSize(c.speed) + '/s' : '…') : PHASES[c.phase]);
+  $('.p', el).textContent = c.paused ? 'Pausiert · ' + Math.floor(dlPct()) + ' %' : (c.phase === 'down' ? Math.floor(dlPct()) + ' % · ' + (c.speed ? fmtSize(c.speed) + '/s' : '…') : phaseText(c));
   $('.bar i', el).style.width = dlPct() + '%';
 }
 function paintDlPage() {
   const box = $('#dlcur'); if (!box || !DL.cur) return;
   const c = DL.cur;
-  $('.dph', box).textContent = c.paused ? 'Pausiert' : PHASES[c.phase];
+  $('.dph', box).textContent = c.paused ? 'Pausiert' : phaseText(c);
   $('.dpct', box).textContent = Math.floor(dlPct()) + ' %';
   $('.dbar i', box).style.width = dlPct() + '%';
   $('.dinfo', box).textContent = dlInfo();
@@ -1150,7 +1231,7 @@ function paintDlPage() {
 }
 
 /* ================= Navigation (mit weichen Seitenuebergaengen) ================= */
-const NAV = [['home', 'home', 'Startseite'], ['library', 'grid', 'Bibliothek'], ['downloads', 'download', 'Downloads'], ['stats', 'stats', 'Statistik'], ['settings', 'gear', 'Einstellungen']];
+const NAV = [['home', 'home', 'Startseite'], ['library', 'grid', 'Bibliothek'], ['friends', 'users', 'Freunde'], ['profile', 'trophy', 'Profil'], ['downloads', 'download', 'Downloads'], ['stats', 'stats', 'Statistik'], ['settings', 'gear', 'Einstellungen']];
 let VT_COVER = null;
 function canVT() { return !!(document.startViewTransition && S && S.settings.anim === 'full' && !TEST); }
 function go(name, id, fromEl) {
@@ -1173,7 +1254,7 @@ function render(keepScroll, viaVT) {
   p.className = '';
   void p.offsetWidth;
   if (!keepScroll && !canVT()) p.className = 'page-in';
-  ({ home: renderHome, library: renderLibrary, downloads: renderDownloads, stats: renderStats, settings: renderSettings, game: renderGame }[page.name] || renderHome)(p);
+  ({ home: renderHome, library: renderLibrary, downloads: renderDownloads, stats: renderStats, settings: renderSettings, game: renderGame, profile: renderProfile, friends: renderFriends }[page.name] || renderHome)(p);
   updateNav(); renderSidebar(); updateRunUI(); bindTilt(p); bindReveal(p, keepScroll); countUp(p);
   if (keepScroll) main.scrollTop = top;
 }
@@ -1185,6 +1266,8 @@ function refreshSoft() {
   if (page.name === 'game') { updateRunUI(); const side = $('#dside'); if (side) { side.innerHTML = gameSideHtml(gameById(page.id) || catGame(page.id)); updateRunUI(); } return; }
   const ae = document.activeElement;
   if (ae && ae.id === 'q') { updateRunUI(); return; }
+  if (page.name === 'friends') { FR.paint(); return; }
+  if (ae && ae.id === 'tokCode') { updateRunUI(); return; }
   if (page.name === 'home') { updateRunUI(); const lib = $('#homeLib'); if (lib) { lib.outerHTML = homeLibHtml(); updateRunUI(); bindTilt($('#page')); bindReveal($('#page'), true); } const ds = $('#homeDisc'); if (ds) { ds.outerHTML = discoverHtml(); updateRunUI(); } else if (discoverHtml()) render(true); return; }
   render(true);
 }
@@ -1230,8 +1313,8 @@ function countUp(root) {
 
 /* ================= Seitenleiste ================= */
 function avatarHtml(a, cls) {
-  const c = a.color || AVATAR_COLORS[0];
-  return '<span class="avatar ' + (cls || '') + '" style="--ac:' + esc(c) + ';--ac2:' + esc(mixHex(c, '#000000', .35)) + ';color:' + (lum(c) > .38 ? mixHex(c, '#000000', .8) : '#fff') + '">' + esc((a.name || 'S').trim().charAt(0).toUpperCase() || 'S') + '</span>';
+  const c = a.color || AVATAR_COLORS[0], x = a.plus || {}, av = AVATARS.indexOf(x.av) >= 0 ? x.av : '', fr = FRAMES.some(f => f[0] && f[0] === x.frame) ? x.frame : '';
+  return '<span class="avatar ' + (cls || '') + (av ? ' emo' : '') + (fr ? ' f-' + fr : '') + '" style="--ac:' + esc(c) + ';--ac2:' + esc(mixHex(c, '#000000', .35)) + ';color:' + (lum(c) > .38 ? mixHex(c, '#000000', .8) : '#fff') + '">' + (av || esc((a.name || 'S').trim().charAt(0).toUpperCase() || 'S')) + '</span>';
 }
 function renderSidebar() {
   if (!S) return;
@@ -1240,8 +1323,7 @@ function renderSidebar() {
     '<button data-open="' + esc(g.id) + '" title="' + esc(g.name) + '">' + (art(g).cover || g.icon ? '<img alt="" src="' + esc(g.icon && !builtin(g) && !g.cover ? g.icon : art(g).cover) + '" data-gid="' + esc(g.id) + '" onerror="coverFail(this)">' : '<span class="ph" style="background:linear-gradient(135deg,' + esc(g.color || '#5fb4d6') + ',' + esc(mixHex(g.color || '#5fb4d6', '#000000', .45)) + ')">' + esc(g.name.trim().charAt(0).toUpperCase()) + '</span>') +
     '<span class="t"><b>' + esc(g.name) + '</b><span>' + esc(fmtAgo(g.lastPlayed)) + '</span></span></button>').join('')
     : '<div style="padding:4px 10px;font-size:12px;color:var(--faint)" class="t">Noch nichts gespielt</div>';
-  const total = S.games.reduce((a, g) => a + (g.playSecs || 0), 0);
-  $('#profile').innerHTML = avatarHtml(S) + '<div><b>' + esc(S.name) + '</b><span>' + esc(fmtPlay(total, true)) + ' gezockt</span></div><span class="pm-dots">' + icon('chevR') + '</span>';
+  $('#profile').innerHTML = avatarHtml(S) + '<div><b>' + esc(S.name) + '</b><span class="pl">Level ' + levelOf(S).l + tokPill(tokOf().have) + '</span></div><span class="pm-dots">' + icon('chevR') + '</span>';
   paintSbDl(); paintDlNav();
 }
 
@@ -1252,6 +1334,7 @@ function profileMenu() {
   m.id = 'pmenu';
   const others = ROOT.accounts.filter(a => a.id !== S.id);
   m.innerHTML = '<div class="pm-head">' + avatarHtml(S, 'lg') + '<div><b>' + esc(S.name) + '</b><span>' + (S.pw ? icon('lock') + 'Mit Passwort geschützt' : 'Lokales Konto') + '</span></div></div>' +
+    '<button data-pm="profile">' + icon('trophy') + 'Profil, Tokens & Erfolge</button>' +
     '<button data-pm="settings">' + icon('user') + 'Konto & Einstellungen</button>' +
     '<button data-pm="switch">' + icon('users') + 'Konto wechseln' + (others.length ? '<em>' + others.length + '</em>' : '') + '</button>' +
     '<button data-pm="logout" class="danger">' + icon('logout') + 'Abmelden</button>';
@@ -1488,13 +1571,14 @@ function gameSideHtml(g) {
     (b && s && s.inst ? '<button class="btn btn-icon btn-danger" data-uninst="' + esc(g.id) + '" title="Deinstallieren">' + icon('trash') + '</button>' : '') +
     '<button class="btn btn-icon btn-danger" data-remove="' + esc(g.id) + '" title="Aus Bibliothek entfernen">' + icon('x') + '</button></div>';
   h += '</div>';
+  if (tokLocked(g.id)) h += tokSideHtml(g.id);
   if (!g.transient) h += '<div class="d-card stats">' +
     '<div class="stat"><span>' + icon('clock') + 'Spielzeit</span><b>' + esc(fmtPlay(g.playSecs, true)) + '</b></div>' +
     '<div class="stat"><span>' + icon('bolt') + 'Starts</span><b>' + (g.launches || 0) + '</b></div>' +
     '<div class="stat"><span>' + icon('play') + 'Zuletzt</span><b style="font-size:14px">' + esc(fmtAgo(g.lastPlayed)) + '</b></div>' +
     '<div class="stat"><span>' + icon('plus') + 'Seit</span><b style="font-size:14px">' + esc(fmtDate(g.added)) + '</b></div></div>';
   if (b && isSoon(g.id)) h += '<div class="d-card inst"><div class="irow">' + icon('clock') + '<div><b>Bald verfügbar</b><span>Die Beta ist noch in Arbeit.</span></div></div></div>';
-  else if (b) h += '<div class="d-card inst"><div class="irow">' + icon('hdd') + '<div><b>' + (s && s.inst ? 'Installiert' : 'Nicht installiert') + '</b><span>' + (s && s.inst ? fmtSize(s.instSize || s.size) + ' auf diesem PC' : 'Download: ' + fmtSize(s && s.size)) + '</span></div></div></div>';
+  else if (b) h += '<div class="d-card inst"><div class="irow">' + icon('hdd') + '<div><b>' + (s && s.inst ? 'Installiert' : 'Nicht installiert') + '</b><span>' + (s && s.inst ? fmtSize(s.instSize || s.size) + ' auf diesem PC' + (st === 'update' && updSize(s) != null ? ' · Update: ' + fmtSize(updSize(s)) : '') : 'Download: ' + fmtSize(s && s.size)) + '</span></div></div></div>';
   const alts = altList(g);
   if (alts.length) h += '<div class="d-card"><h3 style="font-size:14px;font-weight:800">Weitere Startoptionen</h3>' + alts.map((x, i) => '<button class="alt" data-alt="' + i + '">' + icon('play') + '<b>' + esc(x.label) + '</b></button>').join('') + '</div>';
   const path = exePath(g);
@@ -1525,6 +1609,7 @@ function theater(g, t) {
   th.classList.remove('hidden');
   th.innerHTML = '<div class="tl-wrap"></div><button class="x" aria-label="Schließen">' + icon('x') + '</button>';
   const wrap = $('.tl-wrap', th);
+  if (S) { plusOf().day.trailer++; save(); checkQuests(); }
   const a = art(g);
   let tr;
   if (a.trailer) {
@@ -1587,6 +1672,9 @@ function renderSettings(p) {
     opt('Passwort', S.pw ? 'Dein Konto ist mit einem Passwort geschützt.' : 'Ohne Passwort kann jeder an diesem PC dein Konto öffnen.', '<button class="btn btn-ghost btn-sm" data-setpw="1">' + icon('lock') + (S.pw ? 'Ändern' : 'Festlegen') + '</button>') +
     opt('Angemeldet bleiben', 'Beim nächsten Start direkt in dein Konto', '<button class="tog' + (S.remember ? ' on' : '') + '" data-accrem="1" aria-label="An/Aus"></button>') +
     '</div><div class="acc-btns"><button class="btn btn-ghost btn-sm" data-pm="switch">' + icon('users') + 'Konto wechseln</button><button class="btn btn-ghost btn-sm" data-pm="logout">' + icon('logout') + 'Abmelden</button><div class="grow"></div><button class="btn btn-ghost btn-sm btn-danger" data-delacc="1">' + icon('trash') + 'Konto löschen</button></div></div>';
+  h += '<div class="set-card rv" style="--i:1"><h3>' + icon('dice') + 'Fertige Looks</h3><p class="sub">Ein Klick ändert Farben, Kacheln, Schrift und Hintergrund zusammen.</p><div class="themes looks">' +
+    LOOKS.map(l => '<button class="th' + (lookOn(l) ? ' on' : '') + '" data-look="' + l.id + '">' + miniHtml(THEMES.find(t => t.id === l.set.theme)) + '<b>' + esc(l.name) + icon('check') + '</b><span>' + esc(l.sub) + '</span></button>').join('') +
+    '<button class="th rnd-look" data-look="zufall"><div class="mini">' + icon('dice') + '</div><b>Überrasch mich</b><span>Jedes Mal was Neues</span></button></div></div>';
   h += '<div class="set-card rv" style="--i:1"><h3>' + icon('sparkle') + 'Farbthema</h3><p class="sub">' + THEMES.length + ' Designs – oder misch dir deine eigenen Farben.</p><div class="themes">' +
     THEMES.map(t => { const tt = t.custom ? Object.assign({}, t, st.custom, { light: lum(st.custom.bg) > .4 }) : t; return '<button class="th' + (st.theme === t.id ? ' on' : '') + '" data-theme="' + t.id + '">' + miniHtml(tt) + '<b>' + esc(t.name) + icon('check') + '</b></button>'; }).join('') + '</div>';
   if (st.theme === 'eigen') h += '<div class="custom-cols">' + [['bg', 'Hintergrund'], ['acc', 'Hauptfarbe'], ['acc2', 'Zweite Farbe']].map(c => '<label><input type="color" data-col="' + c[0] + '" value="' + esc(st.custom[c[0]]) + '">' + c[1] + '</label>').join('') + '</div>';
@@ -1596,9 +1684,11 @@ function renderSettings(p) {
   h += '<div class="set-card rv" style="--i:3"><h3>' + icon('edit') + 'Aussehen</h3><p class="sub">Größen, Ecken, Schrift und Effekte.</p><div class="opts">' +
     opt('Kachelgröße', 'Wie groß die Cover sind', seg('tileSize', [[0, 'S'], [1, 'M'], [2, 'L'], [3, 'XL']])) +
     opt('Ecken', 'Von kantig bis ganz rund', seg('radius', [[0, 'Kantig'], [1, 'Leicht'], [2, 'Rund'], [3, 'Extra']])) +
-    opt('Schriftart', 'Für den ganzen Launcher', seg('font', FONTS.map(f => [f.id, f.name]))) +
+    opt('Schriftart', 'Für den ganzen Launcher', '<select class="inp" data-sel="font" style="width:170px;height:38px">' + FONTS.map(f => '<option value="' + f.id + '"' + (st.font === f.id ? ' selected' : '') + '>' + f.name + '</option>').join('') + '</select>') +
     opt('Leuchten', 'Glow um Buttons und Rahmen', '<input type="range" min="0" max="100" step="1" data-range="glow" value="' + st.glow + '" style="--p:' + st.glow + '%">') +
     opt('Hintergrund-Effekt', 'Bewegter Hintergrund', '<select class="inp" data-sel="bgfx" style="width:170px;height:38px">' + BG_EFFECTS.map(f => '<option value="' + f.id + '"' + (st.bgfx === f.id ? ' selected' : '') + '>' + f.name + '</option>').join('') + '</select>') +
+    opt('Eigenes Hintergrundbild', st.bgimg ? 'Dein Bild ist hinter dem ganzen Launcher' : 'Such dir ein Bild von deinem PC aus', '<div class="bgbtns">' + (st.bgimg ? '<button class="btn btn-ghost btn-sm btn-icon btn-danger" data-bgdel="1" title="Bild entfernen">' + icon('trash') + '</button>' : '') + '<button class="btn btn-ghost btn-sm" data-bgpick="1">' + icon('image') + (st.bgimg ? 'Ändern' : 'Auswählen') + '</button></div>') +
+    (st.bgimg ? opt('Bild abdunkeln', 'Damit man alles gut lesen kann', '<input type="range" min="0" max="95" step="1" data-range="bgdim" value="' + st.bgdim + '" style="--p:' + st.bgdim + '%">') : '') +
     opt('Seitenleiste', 'Breit mit Text oder nur Icons', seg('sidebar', [['wide', 'Breit'], ['compact', 'Kompakt']])) +
     opt('Saison-Events 🎄', 'Jedes Jahr im Dezember: Schnee, Lichterkette und Weihnachtsbäume', tog('season')) +
     '</div></div>';
@@ -1632,7 +1722,7 @@ function paintShare() {
 }
 function setSetting(k, v) {
   S.settings[k] = v;
-  applySettings(); save();
+  applySettings(); save(); checkAch();
   if (page.name === 'settings') render(true); else renderSidebar();
 }
 
@@ -1674,7 +1764,7 @@ function betaAsk(b, onYes) {
 
 /* Katalog: alle Spiele, die es gerade gibt */
 function openCatalog() {
-  const html = '<div class="m-head"><div style="flex:1"><h2>Spiele hinzufügen</h2><div class="m-sub">Alle Spiele, die es gerade gibt. Hinzufügen = in deine Bibliothek + herunterladen.</div></div><button data-close>' + icon('x') + '</button></div>' +
+  const html = '<div class="m-head"><div style="flex:1"><h2>Spiele hinzufügen</h2><div class="m-sub">Alle Spiele, die es gerade gibt. Hinzufügen = in deine Bibliothek + herunterladen.</div></div>' + tokPill('<span data-tokhave>' + tokOf().have + '</span>') + '<button data-close>' + icon('x') + '</button></div>' +
     '<div class="cat">' + BUILTIN_GAMES.map((b, i) => {
       const g = catGame(b.id), a = art(g), s = SCAN[b.id];
       return '<div class="ccat" style="--i:' + i + ';--gc:' + esc(b.color) + '"><div class="cov cc-cov">' + coverImg(g, 'cover') + '<div class="shade"></div><div class="ct ' + esc(a.coverStyle || '') + '"><b>' + esc(b.name) + '</b></div><div class="badges" data-badges="' + esc(b.id) + '"></div></div>' +
@@ -1789,7 +1879,7 @@ async function checkPw(acc, pw) { return !acc.pw || (await sha(acc.pw.s + ':' + 
 let AUTH = { mode: 'login', acc: null, color: AVATAR_COLORS[0], picks: {} };
 function showAuth(mode, accId) {
   closeModals(); closeTheater(); closePMenu(); stopTrailers();
-  S = null;
+  FR.stop(); S = null;
   document.body.classList.add('authing');
   const last = ROOT.accounts.find(a => a.id === ROOT.last);
   applySettings(last ? last.settings : DEFAULT_SETTINGS);
@@ -1836,7 +1926,7 @@ function renderAuth() {
       '<button class="au-link" data-au="login">' + icon('chevL') + 'Anderes Konto</button></div>');
   } else if (m === 'first') {
     h = authShell('<div class="au-card au-first"><h2>Hol dir deine ersten Spiele</h2><p class="au-sub">Wähle aus, was du haben willst. Die Spiele werden dann heruntergeladen.</p><div class="au-pick">' +
-      BUILTIN_GAMES.filter(b => !scanned || canGet(b.id)).map((b, i) => '<button class="fpick' + (AUTH.picks[b.id] ? ' on' : '') + '" style="--i:' + i + ';--gc:' + esc(b.color) + '" data-aupick="' + esc(b.id) + '"><img alt="" src="assets/games/' + esc(b.folder) + '/cover.jpg"><div class="shade"></div><span class="chk">' + icon('check') + '</span><div class="ct ' + esc(b.coverStyle || '') + '"><b>' + esc(b.name) + '</b><span>' + esc(b.genre) + (b.beta ? ' · Beta' : '') + '</span></div></button>').join('') +
+      BUILTIN_GAMES.filter(b => !scanned || canGet(b.id)).map((b, i) => '<button class="fpick' + (AUTH.picks[b.id] ? ' on' : '') + (b.cost ? ' lock' : '') + '" style="--i:' + i + ';--gc:' + esc(b.color) + '" data-aupick="' + esc(b.id) + '"><img alt="" src="assets/games/' + esc(b.folder) + '/cover.jpg"><div class="shade"></div><span class="chk">' + icon('check') + '</span><div class="ct ' + esc(b.coverStyle || '') + '"><b>' + esc(b.name) + '</b><span>' + esc(b.genre) + (b.cost ? ' · ' + b.cost + ' Tokens' : b.beta ? ' · Beta' : '') + '</span></div></button>').join('') +
       '</div><button class="btn btn-play au-go" data-au="dofirst"></button><button class="au-link" data-au="skipfirst">Überspringen – mach ich später</button></div>', true);
   }
   el.innerHTML = h;
@@ -1864,7 +1954,7 @@ async function authAction(a, el) {
     acc.remember = $('#auRem').classList.contains('on');
     if (pw) acc.pw = await makePw(pw);
     ROOT.accounts.push(acc); ROOT.last = acc.id; save();
-    AUTH.acc = acc.id; AUTH.picks = {}; BUILTIN_GAMES.forEach(b => { AUTH.picks[b.id] = !b.beta && (!scanned || canGet(b.id)); });  // Betas muss man selbst auswaehlen; was es noch nicht gibt, wird gar nicht angeboten
+    AUTH.acc = acc.id; AUTH.picks = {}; BUILTIN_GAMES.forEach(b => { AUTH.picks[b.id] = !b.beta && !b.cost && (!scanned || canGet(b.id)); });  // Betas muss man selbst auswaehlen; was es noch nicht gibt, wird gar nicht angeboten
     AUTH.mode = 'first'; renderAuth();
     if (TEST) host.send({ t: 'log', msg: 'account created ' + name });
     return;
@@ -1909,6 +1999,8 @@ function enterApp(acc, picks) {
   } else toast('Willkommen' + (acc.games.length ? ' zurück' : '') + ', ' + acc.name + '!', document.body.classList.contains('xmas') ? 'Frohe Weihnachten 🎄' : 'Viel Spaß beim Zocken.', 'user');
   if (TEST) host.send({ t: 'log', msg: 'entered ' + acc.name });
   setTimeout(resumePartials, 1500);
+  FR.start().catch(e => tlog('Freunde: ' + (e && e.message || e)));
+  setTimeout(() => { if (S === acc) checkAch(); }, TEST ? 60 : 4200);
 }
 function logout(switchOnly) {
   if (!S) return;
@@ -1917,8 +2009,10 @@ function logout(switchOnly) {
   showAuth(ROOT.accounts.length > 1 || switchOnly ? 'login' : (S.pw ? 'pw' : 'login'), S.id);
 }
 function deleteAccount() {
-  confirmBox('Konto „' + S.name + '“ löschen?', 'Deine Bibliothek, Spielzeiten und Einstellungen in diesem Konto gehen verloren. Installierte Spiele bleiben auf dem PC und können von anderen Konten genutzt werden.', 'Konto löschen', () => {
+  confirmBox('Konto „' + S.name + '“ löschen?', 'Deine Bibliothek, Spielzeiten und Einstellungen in diesem Konto gehen verloren. Installierte Spiele bleiben auf dem PC und können von anderen Konten genutzt werden.', 'Konto löschen', async () => {
     const id = S.id;
+    if (FR.acc) await Promise.race([FR.leave(true), sleep(1500)]);   // Freunde sollen es noch erfahren
+    if (!S || S.id !== id) return;
     ROOT.accounts = ROOT.accounts.filter(a => a.id !== id);
     if (ROOT.last === id) ROOT.last = null;
     save();
@@ -2054,6 +2148,7 @@ document.addEventListener('click', e => {
   if (d.au) { authAction(d.au, el); return; }
   if (d.aulogin) { const a = ROOT.accounts.find(x => x.id === d.aulogin); if (a.pw) { AUTH.mode = 'pw'; AUTH.acc = a.id; renderAuth(); } else { el.classList.add('chosen'); setTimeout(() => enterApp(a), TEST ? 0 : 260); } return; }
   if (d.auc) { AUTH.color = d.auc; $$('[data-auc]').forEach(b => b.classList.toggle('on', b === el)); const av = $('.au-av'); if (av) av.innerHTML = avatarHtml({ name: (($('#auName') || {}).value || '').trim() || '?', color: d.auc }, 'xl'); return; }
+  if (d.aupick && tokCost(d.aupick)) { shake(el); toast(catalog(d.aupick).name + ' kostet ' + tokCost(d.aupick) + ' Tokens', 'Die verdienst du beim Zocken. ' + TOK_START + ' bekommst du zum Start geschenkt.', 'token'); return; }
   if (d.aupick) { AUTH.picks[d.aupick] = !AUTH.picks[d.aupick]; el.classList.toggle('on', AUTH.picks[d.aupick]); paintFirst(); return; }
   if (el.id === 'auRem') { el.classList.toggle('on'); return; }
   if (!S) return;
@@ -2063,7 +2158,7 @@ document.addEventListener('click', e => {
   if (d.own) { closeModals(); setTimeout(() => editGame(null), 120); return; }
   if (d.catinfo) { closeModals(); go('game', d.catinfo); return; }
   if (el.id === 'profile') { profileMenu(); return; }
-  if (d.pm) { closePMenu(); if (d.pm === 'settings') { go('settings'); } else if (d.pm === 'switch') logout(true); else logout(false); return; }
+  if (d.pm) { closePMenu(); if (d.pm === 'settings' || d.pm === 'profile') { go(d.pm); } else if (d.pm === 'switch') logout(true); else logout(false); return; }
   if (d.fav) { const g = gameById(d.fav); if (!g) return; g.fav = !g.fav; save(); el.classList.toggle('on', g.fav); el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); updateRunUI(); toast(g.fav ? 'Zu Favoriten hinzugefügt' : 'Aus Favoriten entfernt', g.name, 'heart'); return; }
   if (d.edit) { editGame(gameById(d.edit)); return; }
   if (d.folder) { const g = gameById(d.folder) || catGame(d.folder); const s = SCAN[g.id]; host.send({ t: 'openFolder', path: builtin(g) ? (s && s.dir) : g.path }); return; }
@@ -2126,7 +2221,7 @@ document.addEventListener('input', e => {
   }
   if (t.dataset.range) { t.style.setProperty('--p', t.value + '%'); S.settings[t.dataset.range] = +t.value; applySettings(); save(); return; }
   if (t.dataset.col) { S.settings.custom[t.dataset.col] = t.value; applySettings(); save(); const m = t.closest('.set-card') && $('.th.on .mini', t.closest('.set-card')); if (m) m.outerHTML = miniHtml(Object.assign({}, THEMES.find(x => x.custom), S.settings.custom, { light: lum(S.settings.custom.bg) > .4 })); return; }
-  if (t.dataset.acc === 'name') { const v = t.value.trim(); if (v) { S.name = v; save(); renderSidebar(); const av = $('#accCard .avatar'); if (av) av.textContent = v.charAt(0).toUpperCase(); } return; }
+  if (t.dataset.acc === 'name') { const v = t.value.trim(); if (v) { S.name = v; save(); renderSidebar(); const av = $('#accCard .avatar'); if (av && !plusOf().av) av.textContent = v.charAt(0).toUpperCase(); } return; }
 });
 document.addEventListener('change', e => {
   const t = e.target;
