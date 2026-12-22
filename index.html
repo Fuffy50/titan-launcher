@@ -4,10 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Titan Launcher – deine Spiele, ein Launcher</title>
-<meta name="description" content="Titan Launcher ist ein kostenloser Spiele-Launcher für Windows: Konto erstellen, The Collector und Night Circuit mit einem Klick laden, Updates automatisch. Mit Schritt-für-Schritt-Anleitung zur Installation.">
+<!--META-->
+<meta name="description" content="Titan Launcher ist ein kostenloser Spiele-Launcher für Windows: Konto erstellen, LAST RIDE, HIGHWIRE, FRAGLINGS und mehr mit einem Klick laden, Updates automatisch. Mit Schritt-für-Schritt-Anleitung zur Installation.">
+<meta property="og:description" content="Deine Spiele. Ein Launcher. Kostenlos für Windows – mit LAST RIDE, HIGHWIRE, FRAGLINGS und mehr.">
+<meta property="og:image" content="https://fuffy50.github.io/titan-launcher/media/spiele/nightcircuit-ue-poster-416454b9.jpg">
+<!--/META-->
 <meta property="og:title" content="Titan Launcher">
-<meta property="og:description" content="Deine Spiele. Ein Launcher. Kostenlos für Windows – mit The Collector und Night Circuit.">
-<meta property="og:image" content="media/nightcircuit-poster.jpg">
 <link rel="icon" href="favicon.ico">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -48,7 +50,7 @@ p{margin:0}
 
 /* Start */
 .hero{position:relative;overflow:hidden;border-bottom:1px solid var(--line)}
-.hero video.bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.42}
+.hero img.bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.42}
 .hero::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,var(--bg) 18%,rgba(11,19,28,.72) 48%,rgba(11,19,28,.35)),linear-gradient(0deg,var(--bg),transparent 30%)}
 .hero .wrap{position:relative;z-index:1;display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:48px;align-items:center;padding:72px 0 84px}
 .hero p.lead{font-size:19px;color:#c9d8e2;margin:20px 0 30px;max-width:520px}
@@ -70,10 +72,13 @@ section.band{padding:96px 0}
 /* Spiele */
 .games{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:26px}
 .game{border-radius:18px;overflow:hidden;background:var(--s1);border:1px solid var(--line);display:flex;flex-direction:column}
-.game .media{position:relative;aspect-ratio:16/9;background:#000}
+.game .media{position:relative;overflow:hidden;flex:none;aspect-ratio:16/9;background:#000}
 .game .media img,.game .media video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .game .media video{opacity:0;transition:opacity .6s}
 .game .media video.on{opacity:1}
+.game .media[data-show] img{opacity:0;transform:scale(1.02);transition:opacity 1.1s,transform 6s linear}
+.game .media[data-show] img.on{opacity:1;transform:scale(1.07)}
+.game .media .beta{position:absolute;right:16px;top:16px;padding:5px 12px;border-radius:99px;background:linear-gradient(135deg,#f97316,#e11d48);color:#fff;font-weight:800;font-size:13px}
 .game .media button{position:absolute;left:18px;bottom:18px}
 .game .body{padding:24px 26px 28px;display:flex;flex-direction:column;gap:12px;flex:1}
 .game .tag{font-weight:700;font-size:14px;color:var(--gc)}
@@ -201,14 +206,12 @@ dialog .in{position:relative;margin-top:56px}
 
 <main>
 <section class="hero" id="start">
-  <video class="bg" autoplay muted loop playsinline preload="auto" poster="media/nightcircuit-poster.jpg" aria-hidden="true">
-    <source src="media/nightcircuit-loop.mp4" type="video/mp4">
-  </video>
+  <!--HEROBG--><img class="bg" src="media/spiele/nightcircuit-ue-poster-416454b9.jpg" alt="" aria-hidden="true"><!--/HEROBG-->
   <div class="wrap">
     <div>
-      <div class="chip"><i></i>Jetzt mit Weihnachts-Event</div>
+      <div class="chip"><i></i><!--CHIP-->Jetzt mit Weihnachts-Event<!--/CHIP--></div>
       <h1>Deine Spiele.<br>Ein Launcher.</h1>
-      <p class="lead">Titan Launcher ist das Zuhause für The Collector, Night Circuit und alles, was noch kommt. Konto erstellen, Spiel aussuchen, mit einem Klick laden – und Updates kommen ganz von allein.</p>
+      <p class="lead"><!--LEAD-->Titan Launcher ist das Zuhause für LAST RIDE, HIGHWIRE, FRAGLINGS und alles, was noch kommt. Konto erstellen, Spiel aussuchen, mit einem Klick laden – und Updates kommen ganz von allein.<!--/LEAD--></p>
       <div class="ctas">
         <a class="btn btn-main dl" href="https://github.com/Fuffy50/titan-launcher/releases/latest/download/Titan-Launcher.zip">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10.5l5 5 5-5M5 19.5h14"/></svg>Kostenlos herunterladen
@@ -217,49 +220,109 @@ dialog .in{position:relative;margin-top:56px}
       </div>
       <p class="meta">Für Windows 10 und 11 · <span data-ver>Version 2.1</span> · <span data-size>ca. 210 MB</span></p>
     </div>
-    <div class="frame"><img src="media/shots/home-nc.jpg" width="1440" height="900" alt="Startseite des Titan Launchers mit Night Circuit im großen Banner, darunter die Bibliothek"></div>
+    <div class="frame"><img src="media/shots/home.jpg" width="1440" height="900" alt="Startseite des Titan Launchers mit einem Spiel im großen Banner, darunter die zuletzt gespielten Spiele"></div>
   </div>
 </section>
 
 <section class="band" id="spiele">
   <div class="wrap">
     <div class="head rv">
-      <h2>Zwei Spiele. Komplett verschieden.</h2>
-      <p>Beide sind im Launcher dabei – mit echten Gameplay-Trailern in Full HD und 60 fps. Schau rein:</p>
+      <h2><!--ANZAHL-->Sechs Spiele. Komplett verschieden.<!--/ANZAHL--></h2>
+      <p><!--TRAILERTEXT-->Alle sind kostenlos im Launcher dabei. Bei einem gibt es schon einen Gameplay-Trailer. Schau rein:<!--/TRAILERTEXT--></p>
     </div>
-    <div class="games">
-      <article class="game rv" style="--gc:#22d3ee">
-        <div class="media">
-          <img src="media/nightcircuit-poster.jpg" alt="Lila Sportwagen mit Neon-Unterbodenlicht in der nächtlichen Stadt" loading="lazy">
-          <video muted loop playsinline preload="none" data-src="media/nightcircuit-loop.mp4" aria-hidden="true"></video>
-          <button class="btn btn-main" data-trailer="media/nightcircuit-trailer.mp4" data-title="Night Circuit – Trailer">
-            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>Trailer ansehen
-          </button>
+    <div class="games"><!--SPIELE-->
+      <article class="game rv" style="--gc:#f97316">
+        <div class="media" data-show>
+          <img src="app/Launcherdateien/ui/assets/games/lastride/poster.jpg" alt="LAST RIDE" loading="lazy" class="on">
+          <img src="app/Launcherdateien/ui/assets/games/lastride/ue-1.jpg" alt="" loading="lazy">
+          <img src="app/Launcherdateien/ui/assets/games/lastride/ue-2.jpg" alt="" loading="lazy">
+          <img src="app/Launcherdateien/ui/assets/games/lastride/ue-3.jpg" alt="" loading="lazy">
+          <img src="app/Launcherdateien/ui/assets/games/lastride/ue-4.jpg" alt="" loading="lazy">
         </div>
         <div class="body">
-          <span class="tag">Open-World-Action</span>
-          <h3>Night Circuit</h3>
-          <p class="tl">Eine Stadt. Eine Nacht. Kein Limit.</p>
-          <p class="muted">Open-World-Action in einer Neon-Stadt bei Nacht. Zwei Storys in einem Spiel: „Night Circuit“ mit 14 Aufträgen und die Fortsetzung „HALO“ mit den Maschinen von Helix. Dazu Rennen, Drift-Aufträge, Polizei-Verfolgungen und Koop zu zweit übers Internet.</p>
-          <div class="facts"><span>2 Storys</span><span>14 Aufträge</span><span>40 Daten-Chips</span><span>Koop zu zweit</span></div>
+          <span class="tag">Battle Royale</span>
+          <h3>LAST RIDE</h3>
+          <p class="tl">Der Jahrmarkt hat geschlossen. Für immer.</p>
+          <p class="muted">Battle Royale auf drei Inseln: dem verlassenen Jahrmarkt, dem verschneiten Snowdrift Harbor und dem Wüsten-Autokino Dustbowl Drive-In. Spring aus dem Ballon, öffne deinen Fallschirm, loote Truhen und sei der Letzte, der steht. Allein gegen Bots oder online mit Freunden per Raum-Code, in Solo, Duos, Squads oder Team Rumble 10 gegen 10. Bauen und Editieren, Schild-Fizz, Shotgun, SMG, Pistole und mehr, und ein Sturm, der immer näher kommt. Dazu 18 Skins, Waffen-Wraps, Spitzhacken, Emotes und ein Item Shop, der jeden Tag wechselt. Gebaut in Unreal Engine 5.</p>
+          <div class="facts"><span>Shooter</span><span>Online</span><span>3 Inseln</span><span>Bots</span><span>Skins</span><span>463 MB</span></div>
         </div>
       </article>
-      <article class="game rv" style="--gc:#ff7b7b">
+      <article class="game rv" style="--gc:#2ef2e0">
+        <div class="media" data-show>
+          <img src="app/Launcherdateien/ui/assets/games/highwire/poster.jpg" alt="HIGHWIRE" loading="lazy" class="on">
+          <img src="app/Launcherdateien/ui/assets/games/highwire/ue-2.jpg" alt="" loading="lazy">
+          <img src="app/Launcherdateien/ui/assets/games/highwire/ue-3.jpg" alt="" loading="lazy">
+          <span class="beta">Demo</span>
+        </div>
+        <div class="body">
+          <span class="tag">Action / Open World</span>
+          <h3>HIGHWIRE</h3>
+          <p class="tl">Port Halden braucht einen Helden.</p>
+          <p class="muted">Du bist Theo Marsh, 19, Student und Aushilfe in einer Fahrradwerkstatt – und heimlich HIGHWIRE. Schwing dich an Seilen durch Port Halden bei Sonnenuntergang, zieh dich mit Q blitzschnell an Kanten, lauf Wände hoch und stoppe drei Diebe am Hafen. Mit First- und Third-Person-Kamera (V). Spielbare Demo, das richtige Spiel kommt später.</p>
+          <div class="facts"><span>Superheld</span><span>Swingen</span><span>Open World</span><span>Demo</span><span>unter 1 MB</span></div>
+        </div>
+      </article>
+      <article class="game rv" style="--gc:#f59e0b">
         <div class="media">
-          <img src="media/collector-poster.jpg" alt="Verschneites Haus bei Nacht, im Fenster steht eine dunkle Gestalt" loading="lazy">
-          <video muted loop playsinline preload="none" data-src="media/collector-loop.mp4" aria-hidden="true"></video>
-          <button class="btn btn-main" data-trailer="media/collector-trailer.mp4" data-title="The Collector – Trailer">
+          <img src="app/Launcherdateien/ui/assets/games/fraglings/poster.jpg" alt="FRAGLINGS" loading="lazy" class="on">
+          <video muted loop playsinline preload="none" data-src="media/spiele/fraglings-loop-178ef408.webm" aria-hidden="true"></video>
+        </div>
+        <div class="body">
+          <span class="tag">Shooter</span>
+          <h3>FRAGLINGS</h3>
+          <p class="tl">Echt. Schnell. Gnadenlos.</p>
+          <p class="muted">Realistischer Shooter in Unreal Engine 5. Kämpf allein oder im Team gegen bis zu 11 Bots auf 3 Maps (Dockside, Frostbite, Ashgrove) in 7 Modi: Team Deathmatch, Free-for-all, Gun Game, Detonate, Survival, Schießstand und 1 gegen 3. Dazu Messer- und Waffen-Skins, Shop, Truhen, Luftschlag und Aufklärungsdrohne. (Beta)</p>
+          <div class="facts"><span>Action</span><span>Bots</span><span>Unreal Engine 5</span><span>424 MB</span></div>
+        </div>
+      </article>
+      <article class="game rv" style="--gc:#e23b3b">
+        <div class="media" data-show>
+          <img src="media/spiele/collector-ue-poster-5d75c38c.jpg" alt="The Collector (Unreal)" loading="lazy" class="on">
+          <img src="media/spiele/collector-ue-ue-2-2ad0cdcb.jpg" alt="" loading="lazy">
+          <img src="media/spiele/collector-ue-ue-3-27fa6373.jpg" alt="" loading="lazy">
+          <img src="media/spiele/collector-ue-ue-4-886991d0.jpg" alt="" loading="lazy">
+          <img src="media/spiele/collector-ue-ue-5-a688fe70.jpg" alt="" loading="lazy">
+        </div>
+        <div class="body">
+          <span class="tag">Horror-Comedy</span>
+          <h3>The Collector (Unreal)</h3>
+          <p class="tl">Neu gebaut in Unreal Engine 5. Jetzt mit Mehrspieler.</p>
+          <p class="muted">The Collector, komplett neu gebaut in Unreal Engine 5 – mit echtem Licht und Schatten. Drei Häuser: das Miller-Haus, das alte Museum und das Spielzeug-Hotel. Sammle die Teile des Hearthlight, versteck dich vor dem blinden Lauscher und entkomme im Finale dem Sammler selbst. Mit Opa Tannenzapf, Story-Momenten und einem Ende, das du nicht erwartest. Neu: Mehrspieler für bis zu 4 Spieler mit 5-stelligem Raum-Code und Proximity-Voice – wer in deiner Nähe ist, hört dich. (Beta)</p>
+          <div class="facts"><span>Horror</span><span>Comedy</span><span>Mehrspieler</span><span>Unreal Engine 5</span><span>367 MB</span></div>
+        </div>
+      </article>
+      <article class="game rv" style="--gc:#22d3ee">
+        <div class="media" data-show>
+          <img src="media/spiele/nightcircuit-ue-poster-416454b9.jpg" alt="Night Circuit (Unreal)" loading="lazy" class="on">
+          <img src="media/spiele/nightcircuit-ue-ue-2-56d9f6cc.jpg" alt="" loading="lazy">
+          <img src="media/spiele/nightcircuit-ue-ue-3-334ac516.jpg" alt="" loading="lazy">
+          <img src="media/spiele/nightcircuit-ue-ue-4-6c821f59.jpg" alt="" loading="lazy">
+        </div>
+        <div class="body">
+          <span class="tag">Rennspiel</span>
+          <h3>Night Circuit (Unreal)</h3>
+          <p class="tl">Die Neon-Stadt. Jetzt in Unreal Engine 5.</p>
+          <p class="muted">Die Neon-Stadt, neu gebaut in Unreal Engine 5: nasse Straßen, über 100 Hochhäuser, Laternen und Werbe-Bildschirme bei Nacht. Fahr Straßenrennen über 3 Runden durch leuchtende Tore – mit Nitro, Drift-Punkten und Bestzeiten – oder cruise im Free Ride durch die Stadt. Mit Motor-Sound und frei belegbaren Tasten. (Beta)</p>
+          <div class="facts"><span>Rennen</span><span>Neon</span><span>Nacht</span><span>Unreal Engine 5</span><span>480 MB</span></div>
+        </div>
+      </article>
+      <article class="game rv" style="--gc:#e23b3b">
+        <div class="media">
+          <img src="app/Launcherdateien/ui/assets/games/collector/poster.jpg" alt="The Collector (Classic)" loading="lazy" class="on">
+          <video muted loop playsinline preload="none" data-src="app/Launcherdateien/ui/assets/games/collector/loop.webm" aria-hidden="true"></video>
+          <button class="btn btn-main" data-trailer="app/Launcherdateien/ui/assets/games/collector/trailer.webm" data-title="The Collector (Classic) – Trailer">
             <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>Trailer ansehen
           </button>
         </div>
         <div class="body">
           <span class="tag">Horror-Comedy</span>
-          <h3>The Collector</h3>
-          <p class="tl">Weihnachten war noch nie so gruselig.</p>
-          <p class="muted">Du bist ein kleiner Wichtel, und der Sammler hat deinen Freund Pip geschnappt. Schleich dich durch das Miller-Haus, das alte Museum und das Spielzeug-Hotel – vorbei an blinden Lauschern, die jedes Geräusch hören. Sogar deine echte Stimme übers Mikrofon.</p>
-          <div class="facts"><span>3 Häuser</span><span>Schleichen</span><span>Mikrofon-Steuerung</span><span>Weihnachten</span></div>
+          <h3>The Collector (Classic)</h3>
+          <p class="tl">Die Originalversion. Mit Mehrspieler.</p>
+          <p class="muted">Die klassische Originalversion von The Collector. Du bist ein kleiner Wichtel, und der Sammler hat deinen Freund Pip geschnappt. Schleich dich durch das Miller-Haus, das alte Museum und das Spielzeug-Hotel – vorbei an blinden Lauschern, die jedes Geräusch hören. Sogar deine echte Stimme übers Mikrofon. Mit Mehrspieler für bis zu 4 Wichtel (Raum-Code) und Proximity-Voice-Chat.</p>
+          <div class="facts"><span>Horror</span><span>Comedy</span><span>Weihnachten</span><span>Koop</span><span>9 MB</span></div>
         </div>
       </article>
+      <!--/SPIELE-->
     </div>
     <p class="more rv">Weitere Spiele sind schon in Arbeit. Sobald sie fertig sind, tauchen sie automatisch im Launcher auf.</p>
   </div>
@@ -278,7 +341,7 @@ dialog .in{position:relative;margin-top:56px}
         <p>Im Katalog siehst du alle Spiele, die es gerade gibt. Ein Klick auf „Spielen“, und das Spiel landet in deiner Bibliothek und wird heruntergeladen.</p>
         <ul><li>Download mit Fortschritt, Tempo und Restzeit</li><li>Pausieren, fortsetzen oder abbrechen</li><li>Jede Datei wird nach dem Download geprüft</li></ul>
       </div>
-      <div class="frame"><img src="media/shots/catalog.jpg" width="1020" height="720" alt="Fenster „Spiele hinzufügen“ mit The Collector und Night Circuit" loading="lazy"></div>
+      <div class="frame"><img src="media/shots/catalog.jpg" width="1440" height="900" alt="Fenster „Spiele hinzufügen“ mit allen Spielen, die es gerade gibt" loading="lazy"></div>
     </div>
 
     <div class="feat flip rv">
@@ -287,7 +350,7 @@ dialog .in{position:relative;margin-top:56px}
         <p>Der Launcher schaut beim Start nach, ob es etwas Neues gibt. Hat ein Spiel ein Update, steht „Update“ dran – ein Klick, fertig. Und wenn es eine neue Version vom Launcher selbst gibt, erscheint unten links „Jetzt updaten“.</p>
         <ul><li>Nie wieder Dateien hin- und herschicken</li><li>Nur geänderte Dateien werden geladen</li><li>Deine Konten und Spielstände bleiben</li></ul>
       </div>
-      <div class="frame"><img src="media/shots/downloads.jpg" width="1440" height="900" alt="Downloads-Seite: Night Circuit wird geladen, mit Fortschrittsbalken und Knöpfen zum Pausieren" loading="lazy"></div>
+      <div class="frame"><img src="media/shots/downloads.jpg" width="1440" height="900" alt="Downloads-Seite: Ein Update für LAST RIDE wird geladen, mit Fortschrittsbalken und Knöpfen zum Pausieren" loading="lazy"></div>
     </div>
 
     <div class="feat rv">
@@ -305,14 +368,14 @@ dialog .in{position:relative;margin-top:56px}
         <p>Jedes Spiel hat seine eigene Seite mit Gameplay-Trailer. Der Launcher misst automatisch, wie lange du spielst, und zeigt dir, was du am meisten zockst.</p>
         <ul><li>Echte Gameplay-Trailer mit Musik</li><li>Spielzeit, Starts und Verlauf pro Spiel</li><li>Favoriten, Sortieren und Suche</li></ul>
       </div>
-      <div class="frame"><img src="media/shots/game.jpg" width="1440" height="900" alt="Spielseite von Night Circuit mit Trailer, Spielzeit und Spielen-Knopf (Beispielwerte)" loading="lazy"></div>
+      <div class="frame"><img src="media/shots/game.jpg" width="1440" height="900" alt="Spielseite von FRAGLINGS mit Trailer, Spielzeit und Spielen-Knopf (Beispielwerte)" loading="lazy"></div>
     </div>
 
     <div class="grid3">
       <div class="mini rv">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 0 0 17c1.2 0 1.6-1 1.1-1.8-.6-.9 0-2.2 1.1-2.2h2.1A3.2 3.2 0 0 0 20.5 13"/><circle cx="7.8" cy="11" r="1.1"/><circle cx="11" cy="7.6" r="1.1"/><circle cx="15.4" cy="8.6" r="1.1"/></svg>
-        <h3>20 Farbdesigns</h3>
-        <p>Von Eisblau Frost über Neon-Pink bis Lava – dazu fünf Kachel-Stile, vier Schriften und Effekte wie Schnee oder Sterne.</p>
+        <h3><!--DESIGNS-->20 Farbdesigns<!--/DESIGNS--></h3>
+        <p><!--DESIGNTEXT-->Von Eisblau Frost über Neon-Pink bis Lava – dazu fünf Kachel-Stile, vier Schriften und Effekte wie Schnee oder Sterne.<!--/DESIGNTEXT--></p>
       </div>
       <div class="mini rv">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9"/><path d="m9.5 4.5 2.5 2 2.5-2M9.5 19.5l2.5-2 2.5 2"/></svg>
@@ -431,7 +494,7 @@ dialog .in{position:relative;margin-top:56px}
           <p>Such dir die Spiele aus, die du willst. Sie werden direkt heruntergeladen – den Fortschritt siehst du unter <b>Downloads</b>. Danach auf <kbd>Spielen</kbd> klicken.</p>
           <p>Später kannst du über <kbd>Spiel hinzufügen</kbd> jederzeit weitere Spiele holen.</p>
         </div>
-        <div class="vis"><div class="frame"><img src="media/shots/library.jpg" width="1440" height="900" alt="Bibliothek mit Night Circuit und The Collector und je einem Play-Knopf" loading="lazy"></div></div>
+        <div class="vis"><div class="frame"><img src="media/shots/library.jpg" width="1440" height="900" alt="Bibliothek mit mehreren Spielen und je einem Play-Knopf" loading="lazy"></div></div>
       </li>
 
       <li class="step rv">
@@ -464,7 +527,7 @@ dialog .in{position:relative;margin-top:56px}
 </section>
 
 <section class="cta">
-  <img src="media/collector-poster.jpg" alt="" loading="lazy">
+  <!--CTABG--><img src="app/Launcherdateien/ui/assets/games/lastride/poster.jpg" alt="" loading="lazy"><!--/CTABG-->
   <div class="wrap rv">
     <h2>Bereit zum Zocken?</h2>
     <p>Lad dir den Titan Launcher, erstell dein Konto und hol dir die Spiele. Updates kommen danach von allein.</p>
@@ -514,7 +577,12 @@ dialog .in{position:relative;margin-top:56px}
     } else v.pause();
   }), { threshold: .35 });
   if (!calm) $$('.game video').forEach(v => vio.observe(v));
-  else { const bg = $('.hero video'); if (bg) { bg.removeAttribute('autoplay'); bg.pause(); } }
+  // Spiele ohne Video: Bilder wechseln sich ab, solange sie zu sehen sind
+  const sio = new IntersectionObserver(es => es.forEach(e => {
+    const m = e.target; clearInterval(m._t);
+    if (e.isIntersecting) m._t = setInterval(() => { const l = $$('img', m), i = l.findIndex(x => x.classList.contains('on')); l[i].classList.remove('on'); l[(i + 1) % l.length].classList.add('on'); }, 3600);
+  }), { threshold: .35 });
+  if (!calm) $$('[data-show]').forEach(m => { $$('img', m).forEach(i => { i.loading = 'eager'; }); sio.observe(m); });
 
   // Trailer-Fenster (mit Ton, erst nach Klick)
   const dlg = $('#tv'), tv = $('#tv video');
