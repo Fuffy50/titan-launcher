@@ -48,24 +48,41 @@
                              }
                  },
     "bike-game":  {
-                      "ver":  "3f310418139b",
-                      "url":  "https://github.com/Fuffy50/titan-launcher/releases/download/spiele/bike-game-3f310418139b.zip",
-                      "size":  393106883,
-                      "sha256":  "814caee84e9607d541e0d2db3992986f51955ffdf5e38835db18be13aea42e02",
+                      "ver":  "3d6e1ee9306f",
+                      "url":  "https://github.com/Fuffy50/titan-launcher/releases/download/spiele/bike-game-3d6e1ee9306f.zip",
+                      "size":  405652698,
+                      "sha256":  "408c65f0b29e3ce684eaf7a9abed835faf7cb27cb5b0f9fa7b0e4129f9538356",
                       "files":  27,
-                      "bytes":  548108274,
+                      "bytes":  561627686,
                       "man":  {
-                                  "url":  "https://github.com/Fuffy50/titan-launcher/releases/download/spiele/bike-game-3f310418139b.json",
-                                  "size":  190538,
-                                  "sha256":  "65ee2fe72ad970706168152c9af389cfdb6bdfd741e8022dfee35045dbee2c54",
+                                  "url":  "https://github.com/Fuffy50/titan-launcher/releases/download/spiele/bike-game-3d6e1ee9306f.json",
+                                  "size":  194402,
+                                  "sha256":  "81252a9b1fad35b3747a12bbc25f6c58e2fc3d1dbef3543f77e81fff988ee736",
                                   "from":  {
-                                               "b9a5d8b2dfe9":  86297361,
-                                               "9484098c1628":  103591147,
-                                               "6d39eaa0f20d":  103591147,
-                                               "f702c601b529":  103897822,
-                                               "5f5fe735ea48":  103885822,
-                                               "1edb0bea370e":  103583749
+                                               "3f310418139b":  106042903,
+                                               "b9a5d8b2dfe9":  112184532,
+                                               "9484098c1628":  116142669,
+                                               "6d39eaa0f20d":  116142669,
+                                               "f702c601b529":  116449344,
+                                               "5f5fe735ea48":  116437344,
+                                               "1edb0bea370e":  116135271
                                            }
                               }
-                  }
+                  },
+    "space-golf":  {
+                       "ver":  "ebd6f2aa8bc6",
+                       "url":  "https://github.com/Fuffy50/titan-launcher/releases/download/spiele/space-golf-ebd6f2aa8bc6.zip",
+                       "size":  338345358,
+                       "sha256":  "a39e624bfae65c4641d83a6df270f532c90e6801d9659c1fab196476fb9e9f22",
+                       "files":  27,
+                       "bytes":  490799910,
+                       "man":  {
+                                   "url":  "https://github.com/Fuffy50/titan-launcher/releases/download/spiele/space-golf-ebd6f2aa8bc6.json",
+                                   "size":  170400,
+                                   "sha256":  "f84d582d0cc4e35f940eac9965cef6bbd6b369b38165116ebe6646f0ea46e54e",
+                                   "from":  {
+
+                                            }
+                               }
+                   }
 }
