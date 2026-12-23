@@ -32,41 +32,41 @@
                       "bytes":  639949005
                   },
     "highwire":  {
-                     "ver":  "37e45973191d",
-                     "url":  "https://github.com/Fuffy50/titan-launcher/releases/download/spiele/highwire-37e45973191d.zip",
-                     "size":  1231400393,
-                     "sha256":  "d06a9ada3db1fb0ea9b704dbb5cd68e55c56c8084b69b2e0d93ff0035126b917",
-                     "files":  428,
-                     "bytes":  1548676962,
+                     "ver":  "ffc40f1e6af7",
+                     "url":  "https://github.com/Fuffy50/titan-launcher/releases/download/spiele/highwire-ffc40f1e6af7.zip",
+                     "size":  1412164231,
+                     "sha256":  "0c1c7f27d5629f33cb09630562645c87cb9b01e6a5b7756a98516e50bf92bb11",
+                     "files":  434,
+                     "bytes":  1745394868,
                      "man":  {
-                                 "url":  "https://github.com/Fuffy50/titan-launcher/releases/download/spiele/highwire-37e45973191d.json",
-                                 "size":  619453,
-                                 "sha256":  "d4936c1fd09cfe63f13f7a836fe0e60d863b4ffc294540f22ab0acfbe95f3195",
+                                 "url":  "https://github.com/Fuffy50/titan-launcher/releases/download/spiele/highwire-ffc40f1e6af7.json",
+                                 "size":  689346,
+                                 "sha256":  "dc9cdf2580592364bfcd7c33dae6e08db210c12e5884ddc344b1a5011f4e5c75",
                                  "from":  {
-
+                                              "37e45973191d":  283863688
                                           }
                              }
                  },
     "bike-game":  {
-                      "ver":  "889a5142df52",
-                      "url":  "https://github.com/Fuffy50/titan-launcher/releases/download/spiele/bike-game-889a5142df52.zip",
-                      "size":  415172802,
-                      "sha256":  "278fef02a3159d7e107ed4b9d2d09c45a6309607632a6863c5af285b260e5f90",
+                      "ver":  "a4bff15d458f",
+                      "url":  "https://github.com/Fuffy50/titan-launcher/releases/download/spiele/bike-game-a4bff15d458f.zip",
+                      "size":  415185017,
+                      "sha256":  "a332a858ec3a38634f25bd34770461223b6a54e878434aaab5ca3737c82a5573",
                       "files":  27,
-                      "bytes":  571834602,
+                      "bytes":  571839399,
                       "man":  {
-                                  "url":  "https://github.com/Fuffy50/titan-launcher/releases/download/spiele/bike-game-889a5142df52.json",
-                                  "size":  197679,
-                                  "sha256":  "bb67670a4996b0454b9338d0a1ad0ff658e4a3e5e885e8590d49e2a70b4bcea8",
+                                  "url":  "https://github.com/Fuffy50/titan-launcher/releases/download/spiele/bike-game-a4bff15d458f.json",
+                                  "size":  198279,
+                                  "sha256":  "ad63f7d2423f4d546b36467949150090c39df80df7ec2b05fac6966e921a17e5",
                                   "from":  {
-                                               "7020ba742c34":  117028453,
-                                               "3d6e1ee9306f":  119213895,
-                                               "3f310418139b":  119588829,
-                                               "b9a5d8b2dfe9":  125274074,
-                                               "9484098c1628":  126535930,
-                                               "6d39eaa0f20d":  126535930,
-                                               "f702c601b529":  126830605,
-                                               "5f5fe735ea48":  126830605
+                                               "889a5142df52":  116416817,
+                                               "7020ba742c34":  117315849,
+                                               "3d6e1ee9306f":  119455864,
+                                               "3f310418139b":  119830798,
+                                               "b9a5d8b2dfe9":  125516043,
+                                               "9484098c1628":  126699676,
+                                               "6d39eaa0f20d":  126699676,
+                                               "f702c601b529":  127084574
                                            }
                               }
                   },
