@@ -138,7 +138,9 @@ const DEFAULT_SETTINGS = {
   // Hinweise
   toastPos: 'ur', toastTime: 1, toastMax: 4, dnd: false, nHello: true, nPlay: true, nAch: true, nQuest: true, nUpd: true, nFriends: true, nInv: true,
   // Zocken
-  minDelay: 1, askPlay: false, pauseDl: false, summary: true, autoUpd: false, autoSelf: false, dayGoal: 0
+  minDelay: 1, askPlay: false, pauseDl: false, summary: true, autoUpd: false, autoSelf: false, dayGoal: 0,
+  // Zimmerlicht (nur zu sehen, wenn PC-Farben auf diesem PC ist)
+  licht: false
 };
 
 /* Farben fuer Konto-Bilder */
@@ -197,6 +199,7 @@ const ICONS = {
   keyboard: '<rect x="2.500" y="6" width="19" height="12" rx="2"/><path d="M6.500 10h.01M10 10h.01M13.500 10h.01M17 10h.01M8 14h8"/>',
   music: '<circle cx="7" cy="17.500" r="2.500"/><circle cx="17" cy="15.500" r="2.500"/><path d="M9.500 17.500V6.500l10-2v11"/>',
   bell: '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.500 2h-15Z"/><path d="M10 20.500h4"/>',
+  bulb: '<path d="M9.5 17.500h5M10.500 20.500h3"/><path d="M9.500 17.500v-1c0-1-.5-1.700-1.200-2.400a5.500 5.500 0 1 1 7.400 0c-.7.700-1.200 1.400-1.200 2.400v1"/>',
   joystick: '<circle cx="12" cy="6.500" r="3"/><path d="M12 9.500V15"/><path d="M5 20v-2a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v2Z"/>'
 };
 function icon(name, cls) {

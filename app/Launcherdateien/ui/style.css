@@ -1336,6 +1336,10 @@ body.s-glass .mg-b, body.has-pic .td { backdrop-filter: none; }
 @media (max-height: 840px) { .sb-sec, #sidebar > .sb-recent { display: none; } #sidebar:has(#sbUpd.on):has(#sbDl.on) .sb-dc { display: none; } }
 @media (max-height: 720px) { .nav button, .nav-ind { height: 34px; } .sb-dl.on { margin-bottom: 4px; } }
 
+/* Zimmerlicht (3.3.24) */
+.li-st { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; color: var(--muted); } .li-st i { width: 9px; height: 9px; border-radius: 50%; background: var(--muted); opacity: .6; }
+.li-st.on { color: #4ade80; } .li-st.on i { background: #4ade80; opacity: 1; box-shadow: 0 0 10px #4ade80; } body.light .li-st.on { color: #15803d; } body.light .li-st.on i { background: #15803d; box-shadow: none; }
+
 /* Spiele, die es nicht mehr gibt (3.3) */
 .old-un { width: 100%; justify-content: center; margin-top: 14px; }
 .addon .irow > div { flex: 1; min-width: 0; } .addon p { margin: 12px 0 0; font-size: 13px; line-height: 1.5; color: var(--ink); } .addon p.ad-hint { margin-top: 8px; font-size: 12px; color: var(--muted); }

@@ -530,7 +530,7 @@ function play(g, alt, asked) {
   tlog('Spiel starten: ' + g.id + (alt ? ' (alte Version)' : ''));
   LAUNCH_PATH[g.id] = path;
   toast(g.name + ' startet …', 'Viel Spaß beim Zocken!', 'play', false, 'play');
-  if (host.ok) host.send({ t: 'launch', id: g.id, path, args: alt ? (alt.args || '') : (g.args || '') });
+  if (host.ok) host.send({ t: 'launch', id: g.id, path, args: alt ? (alt.args || '') : (g.args || ''), licht: S.settings.licht ? '1' : '' });
   else setTimeout(() => onHost({ t: 'launched', id: g.id, tracked: true }), 400);
 }
 
@@ -679,6 +679,7 @@ let lastScan = 0;
 addEventListener('focus', () => {
   if (S && !DL.cur && Date.now() - lastScan > 8000) { lastScan = Date.now(); scan(); }
   if (S && Date.now() - ONLINE_AT > 10 * 60e3) checkOnline(false);
+  if (S) lichtAsk();
 });
 
 /* ================= Online-Updates ================= */
@@ -877,8 +878,9 @@ function onHost(m) {
       setTimeout(() => { if (!ONLINE_AT) checkOnline(false); }, 400);  // Update-Liste schon waehrend Anmeldung holen
       document.body.classList.toggle('maxed', !!m.max); setMaxIcon(!!m.max);
       document.body.classList.toggle('test', TEST);
-      start(m.data);
+      start(m.data); lichtAsk();
       break;
+    case 'licht': if (TEST) host.send({ t: 'log', msg: 'licht ' + JSON.stringify(m) }); lichtGot(m); break;
     case 'launched':
       if (!g) break;
       RUN[g.id] = 'run'; g.launches = (g.launches || 0) + 1; g.lastPlayed = Date.now(); save(); updateRunUI(); renderSidebar();

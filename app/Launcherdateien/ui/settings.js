@@ -17,6 +17,9 @@ const sTxt = (k, n, s, ph, max, x) => Object.assign({ t: 'txt', k, n, s, ph, max
 const sRow = (id, n, s, html, x) => Object.assign({ t: 'row', id, n, s, html }, x);
 const an = k => st => !!st[k];
 const nicht = (k, v) => st => st[k] !== v;
+const LICHT = { da: false, an: false };   // Licht-Programm PC-Farben: auf diesem PC gefunden? laeuft gerade?
+const lichtDa = () => LICHT.da;
+const tabDa = t => !t.if || t.if();        // Reiter mit if gibt es nur manchmal
 
 const SET = [
   { id: 'looks', n: 'Looks', i: 'dice', c: [
@@ -215,6 +218,12 @@ const SET = [
       sSel('dayGoal', 'Sag Bescheid nach', 'Wenn du heute so lange gezockt hast', [[0, 'Aus'], [30, '30 Minuten'], [60, '1 Stunde'], [90, '1,5 Stunden'], [120, '2 Stunden'], [180, '3 Stunden'], [240, '4 Stunden']])
     ] }
   ] },
+  { id: 'licht', n: 'Zimmerlicht', i: 'bulb', if: lichtDa, c: [
+    { h: 'PC-Farben', i: 'bulb', if: lichtDa, p: 'Dein Licht-Programm ist auf diesem PC. Verknüpf es mit dem Launcher, dann machen deine Lampen beim Zocken mit.', o: [
+      sRow('licht', 'Status', () => LICHT.an ? 'Arbeitet im Hintergrund' : 'Ist gerade aus', () => '<span class="li-st' + (LICHT.an ? ' on' : '') + '"><i></i>' + (LICHT.an ? 'Läuft' : 'Läuft nicht') + '</span><button class="btn btn-ghost btn-sm" data-licht="1">' + icon('expand') + 'Öffnen</button>', { w: 'licht lampe led rgb starten' }),
+      sTog('licht', 'Verknüpft', 'Startest du ein Spiel, geht PC-Farben leise mit an', { w: 'licht lampe led rgb verbinden' })
+    ] }
+  ] },
   { id: 'freunde', n: 'Freunde', i: 'users', c: [{ h: 'Freunde und Privatsphäre', i: 'lock', p: 'Was deine Freunde von dir sehen.', html: () => setFriendsHtml(), w: 'unsichtbar offline online privat verstecken' }] },
   { id: 'konto', n: 'Konto', i: 'user', c: [{ h: 'Dein Konto', i: 'user', p: 'Jeder, der den Launcher benutzt, hat sein eigenes Konto mit eigener Bibliothek.', html: () => setAccHtml(), w: 'name farbe passwort abmelden löschen wechseln anmelden', id: 'accCard' }] },
   { id: 'system', n: 'System', i: 'gear', c: [
@@ -327,8 +336,8 @@ function setCardHtml(c, i, only) {
 function renderSettings(p) {
   p.innerHTML = '<div class="topbar"><div class="h1">Einstellungen</div><label class="search"><input id="setQ" placeholder="Einstellung suchen …" value="' + esc(SET_Q) + '" spellcheck="false">' + icon('search') + '</label><div class="grow"></div>' +
     '<button class="btn btn-ghost btn-sm" id="setUndo" data-setundo="1" title="Strg + Z">' + icon('replay') + 'Rückgängig</button></div>' +
-    '<div class="set-wrap"><nav class="set-nav" id="setNav">' + SET.map(t => '<button data-settab="' + t.id + '">' + icon(t.i) + '<span>' + esc(t.n) + '</span></button>').join('') + '</nav><div class="set" id="setBody"></div></div>';
-  paintSet(true);
+    '<div class="set-wrap"><nav class="set-nav" id="setNav">' + SET.map(t => '<button data-settab="' + t.id + '"' + (tabDa(t) ? '' : ' hidden') + '>' + icon(t.i) + '<span>' + esc(t.n) + '</span></button>').join('') + '</nav><div class="set" id="setBody"></div></div>';
+  paintSet(true); lichtAsk();
 }
 /* Inhalt rechts neu zeichnen (nur bei Reiter-Wechsel und Suche) */
 function paintSet(still) {
@@ -343,7 +352,7 @@ function paintSet(still) {
     });
     if (!n) h = '<div class="empty" style="margin:0"><b>Nichts gefunden</b>Probier ein anderes Wort, zum Beispiel „Farbe“ oder „Ton“.</div>';
   } else {
-    const t = SET.find(x => x.id === SET_TAB) || SET[0]; h = t.c.map((c, i) => setCardHtml(c, i)).join('');
+    const t = SET.find(x => x.id === SET_TAB && tabDa(x)) || SET[0]; h = t.c.map((c, i) => setCardHtml(c, i)).join('');
     if (t.c.some(c => (c.o || []).some(o => o.k))) h += '<div class="set-end"><button class="btn btn-ghost btn-sm" data-setreset="' + t.id + '">' + icon('replay') + '„' + esc(t.n) + '“ zurücksetzen</button></div>';
   }
   b.innerHTML = h; fillLogos(b); paintShare(); paintPrev(); syncSet(); bindReveal(b, still || !!q);
@@ -428,6 +437,19 @@ function setTab(id, key) {
   if (page.name !== 'settings') go('settings'); else { paintSet(); $('#main').scrollTo({ top: 0, behavior: 'instant' }); }
   if (key) setTimeout(() => { const r = $('[data-opt="' + key + '"]'); if (!r) return; r.scrollIntoView({ block: 'center', behavior: 'instant' }); r.classList.add('hit'); setTimeout(() => r.classList.remove('hit'), 1800); }, 120);
 }
+
+/* ---------- Zimmerlicht ----------
+   Das Programm (Licht() in TitanLauncher.cs) sucht PC-Farben und antwortet mit { t: 'licht', da, an }. Ist es nicht da, bleibt der Reiter weg. */
+const lichtAsk = was => host.send({ t: 'licht', was: was || '' });
+function lichtGot(m) {
+  if (m.was === 'auf' && m.err) toast('PC-Farben geht nicht auf', m.err, 'warn', true);
+  const da = !!m.da, an = !!m.an; if (da === LICHT.da && an === LICHT.an) return;
+  const neu = da !== LICHT.da; LICHT.da = da; LICHT.an = an; if (!S || page.name !== 'settings') return;
+  if (neu) { const b = $('#setNav [data-settab="licht"]'); if (b) b.hidden = !da; if (SET_Q || SET_TAB === 'licht') { if (!da && !SET_Q) SET_TAB = 'zocken'; paintSet(true); return; } }
+  setRowPaint('row:licht'); syncSet();
+}
+setInterval(() => { if (S && !document.hidden && $('[data-licht]')) lichtAsk(); }, 3000);   // Anzeige stimmt auch, wenn man PC-Farben von Hand beendet
+document.addEventListener('click', e => { if (S && e.target.closest && e.target.closest('[data-licht]')) lichtAsk('auf'); });
 
 /* ---------- Bausteine der Seite ---------- */
 const lookSet = l => THEMES.find(t => t.id === l.theme) || THEMES[0];
@@ -537,7 +559,7 @@ function palItems() {
   NAV.forEach(n => l.push({ i: n[1], n: n[2], s: 'Seite', w: '', f: () => go(n[0]) }));
   ARC.forEach(a => l.push({ i: 'joystick', n: a.n, s: 'Mini-Spiel', w: 'arcade ' + a.s, f: () => arcPlay(a.id) }));
   l.push({ i: 'dice', n: 'Was soll ich zocken?', s: 'Zufalls-Spiel', w: 'zufall random', f: randomGame }, { i: 'refresh', n: 'Nach Updates suchen', s: 'Aktion', w: 'update version', f: () => checkOnline(true) }, { i: 'plus', n: 'Spiel hinzufügen', s: 'Aktion', w: 'katalog exe', f: openCatalog }, { i: 'users', n: 'Konto wechseln', s: 'Aktion', w: 'abmelden', f: () => logout(true) });
-  SET.forEach(t => l.push({ i: t.i, n: t.n, s: 'Einstellungen', w: 'einstellung', f: () => setTab(t.id) }));
+  SET.filter(tabDa).forEach(t => l.push({ i: t.i, n: t.n, s: 'Einstellungen', w: 'einstellung', f: () => setTab(t.id) }));
   for (const k in SETK) { const o = SETK[k], t = SET.find(x => x.id === o.tab); if (o.if && !o.if(S.settings)) continue; l.push({ i: 'gear', n: o.n, s: 'Einstellung · ' + t.n, w: val(o.s) + ' ' + (o.w || ''), f: () => setTab(o.tab, k) }); }
   LOOKS.forEach(x => l.push({ i: 'sparkle', n: 'Look: ' + x.name, s: x.sub, w: 'design', f: () => applyLook(x.id) }));
   return l;
