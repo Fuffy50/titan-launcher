@@ -32,20 +32,21 @@
                       "bytes":  639949005
                   },
     "highwire":  {
-                     "ver":  "afe3719ac950",
-                     "url":  "https://github.com/Fuffy50/titan-launcher/releases/download/spiele/highwire-afe3719ac950.zip",
-                     "size":  1412967435,
-                     "sha256":  "8554a2d2909d871240b3ba79cb92a147437ff7f39e6401aece2fcd629a2dd86e",
+                     "ver":  "3cf3f6708d5e",
+                     "url":  "https://github.com/Fuffy50/titan-launcher/releases/download/spiele/highwire-3cf3f6708d5e.zip",
+                     "size":  1414035348,
+                     "sha256":  "7ab09311aeda66d71eeed90261f441217da9706c8c4a005e22616e1458107dae",
                      "files":  434,
-                     "bytes":  1746394401,
+                     "bytes":  1747540605,
                      "man":  {
-                                 "url":  "https://github.com/Fuffy50/titan-launcher/releases/download/spiele/highwire-afe3719ac950.json",
-                                 "size":  690147,
-                                 "sha256":  "7bda6181e884888265056bd96c4fa9081e89f8adfad935c14de20304187ddff8",
+                                 "url":  "https://github.com/Fuffy50/titan-launcher/releases/download/spiele/highwire-3cf3f6708d5e.json",
+                                 "size":  690628,
+                                 "sha256":  "b881cd521820651cab384e9be0bd1b88406182b51932c9e006f6f2092035d495",
                                  "from":  {
-                                              "4bc936dcf50d":  84728807,
-                                              "ffc40f1e6af7":  89160043,
-                                              "37e45973191d":  290908627
+                                              "afe3719ac950":  105729288,
+                                              "4bc936dcf50d":  108824174,
+                                              "ffc40f1e6af7":  112855901,
+                                              "37e45973191d":  308873985
                                           }
                              }
                  },
