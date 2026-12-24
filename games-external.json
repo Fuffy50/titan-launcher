@@ -32,19 +32,20 @@
                       "bytes":  639949005
                   },
     "highwire":  {
-                     "ver":  "4bc936dcf50d",
-                     "url":  "https://github.com/Fuffy50/titan-launcher/releases/download/spiele/highwire-4bc936dcf50d.zip",
-                     "size":  1412832544,
-                     "sha256":  "835d7c9f9beac65e65b5bbb42e6bb22b38a0583376bd53762d55c3574f58fe45",
+                     "ver":  "afe3719ac950",
+                     "url":  "https://github.com/Fuffy50/titan-launcher/releases/download/spiele/highwire-afe3719ac950.zip",
+                     "size":  1412967435,
+                     "sha256":  "8554a2d2909d871240b3ba79cb92a147437ff7f39e6401aece2fcd629a2dd86e",
                      "files":  434,
-                     "bytes":  1746191312,
+                     "bytes":  1746394401,
                      "man":  {
-                                 "url":  "https://github.com/Fuffy50/titan-launcher/releases/download/spiele/highwire-4bc936dcf50d.json",
-                                 "size":  689369,
-                                 "sha256":  "f3655614d9c3d296fb2c0888da16307c01e78b73c988b8f6262718bbaff36171",
+                                 "url":  "https://github.com/Fuffy50/titan-launcher/releases/download/spiele/highwire-afe3719ac950.json",
+                                 "size":  690147,
+                                 "sha256":  "7bda6181e884888265056bd96c4fa9081e89f8adfad935c14de20304187ddff8",
                                  "from":  {
-                                              "ffc40f1e6af7":  82656459,
-                                              "37e45973191d":  287884803
+                                              "4bc936dcf50d":  84728807,
+                                              "ffc40f1e6af7":  89160043,
+                                              "37e45973191d":  290908627
                                           }
                              }
                  },

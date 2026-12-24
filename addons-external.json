@@ -1,0 +1,20 @@
+{
+    "highwire-ki-paket":  {
+                              "ver":  "3d556cc3268b",
+                              "url":  "https://github.com/Fuffy50/titan-launcher/releases/download/spiele/highwire-ki-paket-3d556cc3268b.zip.001",
+                              "size":  2776796381,
+                              "sha256":  "5f051b0fc2964d7820840acd862c3ff6dccc6e08c39f3e4d4566681ecfb7fa44",
+                              "files":  54,
+                              "bytes":  3055677043,
+                              "parts":  [
+                                            {
+                                                "url":  "https://github.com/Fuffy50/titan-launcher/releases/download/spiele/highwire-ki-paket-3d556cc3268b.zip.001",
+                                                "size":  1992294400
+                                            },
+                                            {
+                                                "url":  "https://github.com/Fuffy50/titan-launcher/releases/download/spiele/highwire-ki-paket-3d556cc3268b.zip.002",
+                                                "size":  784501981
+                                            }
+                                        ]
+                          }
+}

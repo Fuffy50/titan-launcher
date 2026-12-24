@@ -111,7 +111,9 @@ function save() {
 }
 
 /* ================= Katalog ================= */
-function catalog(id) { return BUILTIN_GAMES.find(b => b.id === id) || OLD_GAMES.find(b => b.id === id) || null; }
+function catalog(id) { return BUILTIN_GAMES.find(b => b.id === id) || OLD_GAMES.find(b => b.id === id) || ADDONS.find(b => b.id === id) || null; }
+/* Freiwilliger Zusatz zu einem Spiel (ADDONS in data.js), kein eigenes Spiel */
+function isAddon(id) { return ADDONS.some(b => b.id === id); }
 /* Spiele, die es nicht mehr gibt (OLD_GAMES in data.js): isOld = gibt es nicht mehr, isGone = und es ist auch nicht installiert -> ausblenden */
 function isOld(id) { return OLD_GAMES.some(b => b.id === id); }
 function isGone(id) { return isOld(id) && scanned && !(SCAN[id] && SCAN[id].inst); }
@@ -140,7 +142,7 @@ function addToLibrary(id) {
   return g;
 }
 function installRoot() { return ROOT.installDir || GAMES_ROOT; }
-function devDir(b) { return DOCS + '\\' + b.src; }
+function devDir(b) { return b.src ? DOCS + '\\' + b.src : ''; }
 function exePath(g) {
   const b = builtin(g), s = g && SCAN[g.id];
   if (!b) return g ? g.path : '';
@@ -571,10 +573,11 @@ function startDownload(id, fromEl, quiet, betaOk) {
     betaAsk(b, () => startDownload(id, fromEl, quiet, true));
     return;
   }
-  const wasIn = inLib(id);
-  addToLibrary(id);
+  const zus = isAddon(id), wasIn = zus || inLib(id);
+  if (!zus) addToLibrary(id);
   if ((DL.cur && DL.cur.id === id) || DL.q.indexOf(id) >= 0) { if (!quiet) { closeModals(); go('downloads'); } return; }
   const s = SCAN[id];
+  if (zus && s && s.inst && RUN[b.game]) { toast(catalog(b.game).name + ' läuft gerade', 'Beende das Spiel, dann geht das Update.', 'warn', true); return; }
   if (devBusy(s)) {
     tlog('Entwickler-Ordner beschaeftigt, nicht installiert: ' + id + ' – ' + s.busy);
     if (TEST) host.send({ t: 'log', msg: 'devBusy ' + id });
@@ -608,7 +611,7 @@ function pump() {
   const id = DL.q.shift(), b = catalog(id);
   DL.cur = { id, phase: 'prep', done: 0, total: (SCAN[id] && SCAN[id].size) || 0, vdone: 0, vtotal: 0, speed: 0, paused: false, start: Date.now() };
   const on = SCAN[id] && SCAN[id].src === 'online' ? SCAN[id].online : null;
-  if (host.ok) host.send(Object.assign({ t: 'install', id, dev: devDir(b), root: installRoot() }, on ? { url: on.url, sha: on.sha256 || '', size: on.size || 0, ver: on.ver, man: on.man || '', manSha: on.manSha || '' } : {}));
+  if (host.ok) host.send(Object.assign({ t: 'install', id, dev: devDir(b), root: installRoot() }, on ? { url: on.url, sha: on.sha256 || '', size: on.size || 0, ver: on.ver, man: on.man || '', manSha: on.manSha || '', parts: on.parts || null } : {}));
   else simulateDl(DL.cur);
   updateRunUI();
 }
@@ -655,13 +658,21 @@ function simulateDl(c) {
 }
 function uninstall(g) {
   const s = SCAN[g.id];
+  if (isAddon(g.id)) {
+    const b = catalog(g.id), gn = catalog(b.game).name;
+    if (RUN[b.game]) { toast(gn + ' läuft gerade', 'Beende das Spiel, dann kannst du das Paket löschen.', 'warn', true); return; }
+    confirmBox(b.title + ' löschen?', 'Das macht ' + fmtSize(s && (s.instSize || s.size)) + ' frei. ' + gn + ' läuft danach ganz normal weiter, und du kannst das Paket jederzeit wieder laden.', 'Löschen', () => {
+      host.send({ t: 'uninstall', id: g.id, root: installRoot() }); if (!host.ok) onHost({ t: 'uninstalled', id: g.id });
+    });
+    return;
+  }
   confirmBox(g.name + ' deinstallieren?', 'Die Spieldateien (' + fmtSize(s && (s.instSize || s.size)) + ') werden von diesem PC gelöscht. Deine Spielzeit im Launcher bleibt erhalten' + (isOld(g.id) ? '. Das Spiel gibt es im Launcher nicht mehr, du kannst es danach nicht wieder herunterladen.' : ', und du kannst das Spiel jederzeit wieder herunterladen.'), 'Deinstallieren', () => {
     host.send({ t: 'uninstall', id: g.id, root: installRoot() });
     if (!host.ok) onHost({ t: 'uninstalled', id: g.id });
   });
 }
 function scan() {
-  if (host.ok) host.send({ t: 'scan', items: BUILTIN_GAMES.map(b => ({ id: b.id, dev: devDir(b) })).concat(OLD_GAMES.map(b => ({ id: b.id, dev: '' }))), root: installRoot() });
+  if (host.ok) host.send({ t: 'scan', items: BUILTIN_GAMES.map(b => ({ id: b.id, dev: devDir(b) })).concat(OLD_GAMES.map(b => ({ id: b.id, dev: '' })), ADDONS.map(b => ({ id: b.id, dev: '', own: b.own || '' }))), root: installRoot() });
   else { BUILTIN_GAMES.forEach(b => { SCAN[b.id] = SCAN[b.id] || { srcSig: 'x', size: 15.2e6 }; }); scanned = true; updateRunUI(); }
 }
 let lastScan = 0;
@@ -690,13 +701,16 @@ function resumePartials() {
 }
 function mergeOnline() {
   if (!ONLINE || !ONLINE.games) return;
-  for (const id in ONLINE.games) {
-    const o = ONLINE.games[id], s = SCAN[id];
+  const all = Object.assign({}, ONLINE.addons, ONLINE.games);
+  for (const id in all) {
+    const o = all[id], s = SCAN[id];
     // Entwickler-Ordner geht vor – ausser er wird gerade gepackt und das Spiel ist noch gar nicht installiert: dann die Online-Version
     if (!s || isOld(id) || (s.src === 'dev' && !(s.busy && !s.inst)) || !o || !o.url || !o.ver) continue;
     let url = o.url; try { url = new URL(o.url, UPD_URL).href; } catch (e) { }
     s.src = 'online'; s.srcSig = 'online:' + o.ver; s.size = o.size || s.size;
     s.online = { url, ver: o.ver, size: o.size || 0, sha256: o.sha256 || '' };
+    // Paket aus mehreren Dateien (GitHub nimmt hoechstens 2 GB pro Datei)
+    if (Array.isArray(o.parts) && o.parts.length) { try { s.online.parts = o.parts.map(x => ({ url: new URL(x.url, UPD_URL).href, size: x.size })); } catch (e) { } }
     // Datei-Liste fuer Teil-Updates (nur geaenderte Stuecke laden)
     if (o.man && o.man.url && o.man.sha256) { try { s.online.man = new URL(o.man.url, UPD_URL).href; s.online.manSha = o.man.sha256; s.online.from = o.man.from || {}; } catch (e) { } }
   }
@@ -938,7 +952,8 @@ function onHost(m) {
       SCAN[m.id] = Object.assign(SCAN[m.id] || {}, { inst: true, dir: m.dir, instSig: m.sig, srcSig: m.sig, instSize: m.size });
       DL.done.unshift({ id: m.id, at: Date.now(), size: m.size });
       DL.cur = null;
-      if (b) toast(b.name + ' ist bereit!', (m.delta ? 'Aktualisiert · nur ' + (m.loaded < 1e5 ? '0,1 MB' : fmtSize(m.loaded)) + ' geladen' : 'Installiert · ' + fmtSize(m.size)) + '. Viel Spaß beim Zocken!', 'check', false, 'dl');
+      if (b && isAddon(b.id)) toast(b.title + ' ist bereit!', b.done, 'check', false, 'dl');
+      else if (b) toast(b.name + ' ist bereit!', (m.delta ? 'Aktualisiert · nur ' + (m.loaded < 1e5 ? '0,1 MB' : fmtSize(m.loaded)) + ' geladen' : 'Installiert · ' + fmtSize(m.size)) + '. Viel Spaß beim Zocken!', 'check', false, 'dl');
       if (TEST) host.send({ t: 'log', msg: 'dlDone ' + m.id + ' ' + m.dir });
       const btn = $('[data-play="' + m.id + '"]');
       if (btn) { const r = btn.getBoundingClientRect(); if (r.width) burst(r.left + r.width / 2, r.top + r.height / 2); else burst(); } else burst(innerWidth - 120, innerHeight - 90, 70);
@@ -1060,6 +1075,13 @@ function paintPlay(b) {
     const pl = $('.pl', b); if (pl.dataset.v !== lbl) { pl.innerHTML = lbl; pl.dataset.v = lbl; }
   }
 }
+/* Knopf auf der Zusatz-Karte: Laden, Fortschritt oder Update */
+function paintAddon(b) {
+  const id = b.dataset.addon, st = gstate(catGame(id)), pct = Math.floor(dlPct()) + ' %';
+  const h = st === 'down' ? icon('download') + 'Lädt · ' + pct : st === 'paused' ? icon('pause') + 'Pausiert · ' + pct : st === 'queued' ? icon('clock') + 'In der Warteschlange' :
+    st === 'update' ? icon('refresh') + 'Paket updaten' : icon('download') + (b.dataset.hasown ? 'Trotzdem laden' : 'KI-Paket laden');
+  if (b.dataset.v !== h) { b.dataset.v = h; b.innerHTML = h; }
+}
 function badgesHtml(g) {
   const st = gstate(g);
   return (isBeta(g.id) ? '<span class="badge beta">Beta</span>' : '') + (isOld(g.id) ? '<span class="badge dim">Nicht mehr verfügbar</span>' : '') +
@@ -1071,7 +1093,7 @@ function badgesHtml(g) {
 }
 function updateRunUI() {
   if (!S) return;
-  $$('[data-play]').forEach(paintPlay);
+  $$('[data-play]').forEach(paintPlay); $$('[data-addon]').forEach(paintAddon);
   $$('[data-quick]').forEach(q => { const l = String(tokLocked(q.dataset.quick)); if (q.dataset.l === l) return; q.dataset.l = l; q.innerHTML = icon(l === 'true' ? 'lock' : 'play'); const c = q.closest('.ccard'); if (c) c.classList.toggle('is-lock', l === 'true'); });
   $$('[data-badges]').forEach(el => { const g = gameById(el.dataset.badges) || catGame(el.dataset.badges); if (!g) return; const h = badgesHtml(g); if (el.dataset.v !== h) { el.innerHTML = h; el.dataset.v = h; } });
   $$('[data-tile]').forEach(el => {
@@ -1452,14 +1474,16 @@ function renderDownloads(p) {
   }).join('') + '</div>';
   const inst = BUILTIN_GAMES.concat(OLD_GAMES).filter(b => SCAN[b.id] && SCAN[b.id].inst);
   h += '<div class="sec-h rv"><h2>Installiert</h2><span class="cnt">' + inst.length + ' ' + (inst.length === 1 ? 'Spiel' : 'Spiele') + ' auf diesem PC</span></div>';
-  if (inst.length) h += '<div class="list">' + inst.map((b, i) => {
+  const zus = ADDONS.filter(b => SCAN[b.id] && SCAN[b.id].inst);
+  if (inst.length || zus.length) h += '<div class="list">' + inst.map((b, i) => {
     const g = catGame(b.id), s = SCAN[b.id], st = gstate(g), fresh = DL.done.find(d => d.id === b.id);
     return '<div class="row rv" style="--i:' + i + '" data-tile="' + esc(b.id) + '">' + coverImg(g, 'hero') + '<div class="t"><b>' + esc(b.name) + (st === 'update' ? ' <span class="badge upd">' + icon('refresh') + 'Update</span>' : '') + (fresh ? ' <span class="badge new">Neu</span>' : '') + '</b><span>' + (isOld(b.id) ? 'Nicht mehr verfügbar · ' : '') + fmtSize(s.instSize || s.size) + (fresh ? ' · installiert ' + esc(fmtAgo(fresh.at).toLowerCase()) : s.date ? ' · installiert am ' + esc(fmtDate(Date.parse(s.date))) : '') + '</span></div>' +
       (st === 'update' ? '<button class="btn btn-ghost btn-sm" data-update="' + esc(b.id) + '">' + icon('refresh') + 'Aktualisieren</button>' : '') +
       '<button class="btn btn-ghost btn-sm btn-icon" data-folder="' + esc(b.id) + '" title="Ordner öffnen">' + icon('folder') + '</button>' +
       '<button class="btn btn-ghost btn-sm btn-icon btn-danger" data-uninst="' + esc(b.id) + '" title="Deinstallieren">' + icon('trash') + '</button>' +
       '<button class="playbtn" data-play="' + esc(b.id) + '"></button></div>';
-  }).join('') + '</div>';
+  }).join('') + zus.map(b => '<div class="row rv" data-addrow="' + esc(b.id) + '">' + coverImg(catGame(b.id), 'hero') + '<div class="t"><b>' + esc(b.name) + '</b><span>Freiwilliger Zusatz · ' + fmtSize(SCAN[b.id].instSize || SCAN[b.id].size) + '</span></div>' +
+      '<button class="btn btn-ghost btn-sm btn-icon btn-danger" data-uninst="' + esc(b.id) + '" title="Löschen">' + icon('trash') + '</button></div>').join('') + '</div>';
   else h += '<div class="empty rv"><b>Noch nichts installiert</b>Wenn ein Download fertig ist, taucht das Spiel hier auf.</div>';
   h += '<div class="sec-h rv"><h2>Speicherort</h2></div><div class="dloc rv">' + icon('hdd') + '<div><b>' + esc(installRoot()) + '</b><span>Hier landen heruntergeladene Spiele.</span></div>' +
     '<button class="btn btn-ghost btn-sm" data-opendir="1">' + icon('folder') + 'Öffnen</button><button class="btn btn-ghost btn-sm" data-pickdir="1">' + icon('edit') + 'Ändern</button></div>';
@@ -1468,6 +1492,19 @@ function renderDownloads(p) {
 }
 
 /* ================= Spiel-Seite ================= */
+/* Freiwilliger Zusatz (z. B. KI-Paket). Steht nur da, wenn es ihn gerade gibt oder er schon installiert ist */
+function addonHtml(b) {
+  const s = SCAN[b.id], st = gstate(catGame(b.id)), inst = !!(s && s.inst), gi = !!(SCAN[b.game] && SCAN[b.game].inst);
+  if (!s || (!inst && !(ONLINE && ONLINE.addons && ONLINE.addons[b.id]))) return '';
+  const own = !!s.own && !inst, laedt = st === 'down' || st === 'paused' || st === 'queued';
+  const sub = inst ? 'Installiert · ' + fmtSize(s.instSize || s.size) : 'Freiwillig · ' + fmtSize(s.size);
+  const btn = '<button class="btn btn-ghost btn-sm ad-btn" data-addon="' + esc(b.id) + '"' + (own ? ' data-hasown="1"' : '') + '></button>';
+  return '<div class="d-card addon"><div class="irow">' + icon('bolt') + '<div><b>' + esc(b.title) + '</b><span>' + sub + '</span></div>' +
+    (inst ? '<button class="btn btn-ghost btn-sm btn-icon btn-danger" data-uninst="' + esc(b.id) + '" title="' + esc(b.title) + ' löschen">' + icon('trash') + '</button>' : '') + '</div>' +
+    (own ? '<p>' + esc(b.ownText) + '</p>' + (laedt || gi ? btn : '') :
+      inst ? (st === 'update' || laedt ? btn : '<p>' + esc(b.ready) + '</p>') :
+        '<p>' + esc(b.text) + '</p><p class="ad-hint">' + esc(b.hint) + ' Beim Installieren brauchst du kurz ' + fmtSize(s.size * 2) + ' Platz.</p>' + (gi && !laedt && gstate(catGame(b.game)) === 'update' ? '<p class="ad-hint"><b>Mach zuerst das Update von ' + esc(catalog(b.game).name) + '.</b> Die alte Version kennt das Paket noch nicht.</p>' : '') + (gi || laedt ? btn : '<p class="ad-hint">Hol dir erst ' + esc(catalog(b.game).name) + ', dann kannst du das Paket dazu laden.</p>')) + '</div>';
+}
 function gameSideHtml(g) {
   const b = builtin(g), s = SCAN[g.id], st = gstate(g);
   let h = '<div class="d-card"><button class="btn btn-play' + (g.transient ? ' catbtn' : '') + '" data-play="' + esc(g.id) + '"></button>';
@@ -1487,6 +1524,7 @@ function gameSideHtml(g) {
   if (b && isSoon(g.id)) h += '<div class="d-card inst"><div class="irow">' + icon('clock') + '<div><b>Bald verfügbar</b><span>Die Beta ist noch in Arbeit.</span></div></div></div>';
   else if (b && isOld(g.id)) h += '<div class="d-card inst"><div class="irow">' + icon('warn') + '<div><b>Nicht mehr verfügbar</b><span>' + (s && s.inst ? 'Du kannst es weiter spielen, solange es installiert ist. Updates gibt es keine mehr.' : 'Das Spiel gibt es im Launcher nicht mehr.') + '</span></div></div>' + (s && s.inst ? '<button class="btn btn-ghost btn-sm btn-danger old-un" data-uninst="' + esc(g.id) + '">' + icon('trash') + 'Deinstallieren</button>' : '') + '</div>';
   else if (b) h += '<div class="d-card inst"><div class="irow">' + icon('hdd') + '<div><b>' + (s && s.inst ? 'Installiert' : 'Nicht installiert') + '</b><span>' + (s && s.inst ? fmtSize(s.instSize || s.size) + ' auf diesem PC' + (st === 'update' && updSize(s) != null ? ' · Update: ' + fmtSize(updSize(s)) : '') : 'Download: ' + fmtSize(s && s.size)) + '</span></div></div></div>';
+  if (b) h += ADDONS.filter(x => x.game === g.id).map(addonHtml).join('');
   const alts = altList(g);
   if (alts.length) h += '<div class="d-card"><h3 style="font-size:14px;font-weight:800">Weitere Startoptionen</h3>' + alts.map((x, i) => '<button class="alt" data-alt="' + i + '">' + icon('play') + '<b>' + esc(x.label) + '</b></button>').join('') + '</div>';
   const path = exePath(g);
@@ -1996,7 +2034,7 @@ function toast(title, sub, ic, err, cat) {
 
 /* ================= Klicks (eine zentrale Stelle) ================= */
 document.addEventListener('click', e => {
-  const el = e.target.closest('#sbDc,[data-au],[data-aulogin],[data-auc],[data-aupick],#auRem,[data-play],[data-quick],[data-open],[data-go],[data-add],[data-own],[data-catinfo],[data-fav],[data-edit],[data-remove],[data-uninst],[data-update],[data-playold],[data-folder],[data-trailer],[data-pick],[data-back],[data-shot],[data-alt],[data-theme],[data-tile-style],[data-seg] button,[data-tog],[data-reset],[data-opendata],[data-fv],[data-vw],[data-win],[data-dlpause],[data-dlcancel],[data-pickdir],[data-opendir],[data-resetdir],[data-share],[data-selfupd],[data-chkupd],[data-report],[data-pm],[data-acolor],[data-accrem],[data-setpw],[data-delacc],#sbAdd,#profile');
+  const el = e.target.closest('#sbDc,[data-au],[data-aulogin],[data-auc],[data-aupick],#auRem,[data-play],[data-quick],[data-open],[data-go],[data-add],[data-own],[data-catinfo],[data-fav],[data-edit],[data-remove],[data-uninst],[data-addon],[data-update],[data-playold],[data-folder],[data-trailer],[data-pick],[data-back],[data-shot],[data-alt],[data-theme],[data-tile-style],[data-seg] button,[data-tog],[data-reset],[data-opendata],[data-fv],[data-vw],[data-win],[data-dlpause],[data-dlcancel],[data-pickdir],[data-opendir],[data-resetdir],[data-share],[data-selfupd],[data-chkupd],[data-report],[data-pm],[data-acolor],[data-accrem],[data-setpw],[data-delacc],#sbAdd,#profile');
   if (!el || el.closest('#setPrev')) return;   // die Vorschau in den Einstellungen ist nur zum Anschauen
   const d = el.dataset;
   if (d.win === 'close' && S && S.settings.askClose && !$('.ask-close:not(.out)')) {   // zweites Mal auf X = wirklich zu
@@ -2022,6 +2060,7 @@ document.addEventListener('click', e => {
   if (d.edit) { editGame(gameById(d.edit)); return; }
   if (d.folder) { const g = gameById(d.folder) || catGame(d.folder); const s = SCAN[g.id]; host.send({ t: 'openFolder', path: builtin(g) ? (s && s.dir) : g.path }); return; }
   if (d.uninst) { uninstall(gameById(d.uninst) || catGame(d.uninst)); return; }
+  if (d.addon) { if (/^(down|paused|queued)$/.test(gstate(catGame(d.addon)))) go('downloads'); else startDownload(d.addon, el); return; }
   if (d.update) { startDownload(d.update, el); return; }
   if (d.playold) { play(gameById(d.playold)); return; }
   if (d.selfupd) { startSelfUpdate(); return; }
