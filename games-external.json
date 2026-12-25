@@ -32,21 +32,22 @@
                       "bytes":  639949005
                   },
     "highwire":  {
-                     "ver":  "3cf3f6708d5e",
-                     "url":  "https://github.com/Fuffy50/titan-launcher/releases/download/spiele/highwire-3cf3f6708d5e.zip",
-                     "size":  1414035348,
-                     "sha256":  "7ab09311aeda66d71eeed90261f441217da9706c8c4a005e22616e1458107dae",
-                     "files":  434,
-                     "bytes":  1747540605,
+                     "ver":  "0ae00f247ced",
+                     "url":  "https://github.com/Fuffy50/titan-launcher/releases/download/spiele/highwire-0ae00f247ced.zip",
+                     "size":  1414189946,
+                     "sha256":  "8f0c8ebe66e652c0c36028dfd3a2a282f20aa2ba2d3617b42c4b6a66d5b5bf86",
+                     "files":  435,
+                     "bytes":  1747846381,
                      "man":  {
-                                 "url":  "https://github.com/Fuffy50/titan-launcher/releases/download/spiele/highwire-3cf3f6708d5e.json",
-                                 "size":  690628,
-                                 "sha256":  "b881cd521820651cab384e9be0bd1b88406182b51932c9e006f6f2092035d495",
+                                 "url":  "https://github.com/Fuffy50/titan-launcher/releases/download/spiele/highwire-0ae00f247ced.json",
+                                 "size":  690831,
+                                 "sha256":  "c07559ae25439977958db1e20491892e132193f3aaec7ad2b26c65569e563534",
                                  "from":  {
-                                              "afe3719ac950":  105729288,
-                                              "4bc936dcf50d":  108824174,
-                                              "ffc40f1e6af7":  112855901,
-                                              "37e45973191d":  308873985
+                                              "3cf3f6708d5e":  79236950,
+                                              "afe3719ac950":  106696412,
+                                              "4bc936dcf50d":  109774780,
+                                              "ffc40f1e6af7":  113806507,
+                                              "37e45973191d":  309017322
                                           }
                              }
                  },
