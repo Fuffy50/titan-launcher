@@ -52,25 +52,25 @@
                              }
                  },
     "bike-game":  {
-                      "ver":  "c53dcd549465",
-                      "url":  "https://github.com/Fuffy50/titan-launcher/releases/download/spiele/bike-game-c53dcd549465.zip",
-                      "size":  510444709,
-                      "sha256":  "92d690f62d63b9a8151ad9a5070a0aa69c92f1a8bc60d23d54188bb3ab7bf028",
+                      "ver":  "9da68f2a677f",
+                      "url":  "https://github.com/Fuffy50/titan-launcher/releases/download/spiele/bike-game-9da68f2a677f.zip",
+                      "size":  510420056,
+                      "sha256":  "68138fe3add78d43273ed521bb2bafbae332c664ba08e584fe8cc31d5428e276",
                       "files":  27,
-                      "bytes":  672935483,
+                      "bytes":  672909371,
                       "man":  {
-                                  "url":  "https://github.com/Fuffy50/titan-launcher/releases/download/spiele/bike-game-c53dcd549465.json",
-                                  "size":  232614,
-                                  "sha256":  "cfa5b42dc19e60841ab8be192ffc3da024090a12d1d42ad45ba2f6cdf2227752",
+                                  "url":  "https://github.com/Fuffy50/titan-launcher/releases/download/spiele/bike-game-9da68f2a677f.json",
+                                  "size":  232663,
+                                  "sha256":  "85d8b5a59a30634035348f70af8c2c6555730abb17fde5afe24314137f00823f",
                                   "from":  {
-                                               "4e64f170394e":  76915908,
-                                               "39287327cc5e":  107898037,
-                                               "ef0a15412f4e":  107898037,
-                                               "2b6da9773708":  107898037,
-                                               "41c6f761e72d":  107898037,
-                                               "feb69e8a3cbb":  216882882,
-                                               "978eb1a5ce56":  217304351,
-                                               "f4df5d101058":  217239726
+                                               "c53dcd549465":  76210020,
+                                               "4e64f170394e":  76916933,
+                                               "39287327cc5e":  108091593,
+                                               "ef0a15412f4e":  108091593,
+                                               "2b6da9773708":  108091593,
+                                               "41c6f761e72d":  108091593,
+                                               "feb69e8a3cbb":  217076438,
+                                               "978eb1a5ce56":  217305376
                                            }
                               }
                   },
