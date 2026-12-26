@@ -246,15 +246,16 @@ const BUILTIN_GAMES = [
     id: 'fraglings', name: 'FRAGLINGS', src: 'Unreal Projects\\Fraglings\\Build\\Windows', exe: 'Fraglings.exe',
     genre: 'Shooter', tags: ['Shooter', 'Action', 'Bots', 'Unreal Engine 5'], color: '#f59e0b', coverStyle: 'neon',
     tagline: 'Echt. Schnell. Gnadenlos.',
-    desc: 'Realistischer Shooter in Unreal Engine 5. Kämpf allein oder im Team gegen bis zu 11 Bots auf 3 Maps (Dockside, Frostbite, Ashgrove) in 7 Modi: Team Deathmatch, Free-for-all, Gun Game, Detonate, Survival, Schießstand und 1 gegen 3. Dazu Messer- und Waffen-Skins, Shop, Truhen, Luftschlag und Aufklärungsdrohne. (Beta)',
+    desc: 'Realistischer Shooter in Unreal Engine 5. Kämpf allein oder im Team gegen bis zu 11 Bots auf den 3 Maps Dockside, Frostbite und Ashgrove. Es gibt 7 Modi: Team Deathmatch, Free-for-all, Gun Game, Detonate, Survival, Schießstand und 1 gegen 3. Neu: Das Zielen ist repariert. Die Schüsse gehen beim Zielen wieder dahin, wo der rote Punkt ist, und die Kamera dreht sich nicht mehr von allein. Auch neu: 42 Skins für SMG, LMG und Shotgun, dazu eigene Truhen und die Looks Gold, Platinum, Diamond und Prism. Direkt an einer Wand oder Deckung können Kugeln noch schief fliegen, das wird als Nächstes repariert. Außerdem gibt es Skins für Messer und andere Waffen, einen Shop, den Luftschlag und die Aufklärungsdrohne. Das ist eine Beta, es wird noch weitergebaut.',
+    was: ['Realistischer Shooter in Unreal Engine 5. Kämpf allein oder im Team gegen bis zu 11 Bots auf 3 Maps (Dockside, Frostbite, Ashgrove) in 7 Modi: Team Deathmatch, Free-for-all, Gun Game, Detonate, Survival, Schießstand und 1 gegen 3. Dazu Messer- und Waffen-Skins, Shop, Truhen, Luftschlag und Aufklärungsdrohne. (Beta)'],   // frühere Original-Texte (Name, Untertitel oder Beschreibung): werden in den Bibliotheken durch die neuen ersetzt
     folder: 'fraglings',
     trailer: 'trailer.webm', loop: 'loop.webm', poster: 'poster',
     scenes: [
       { img: 'ue-1', cap: 'FRAGLINGS', sub: 'Echt. Schnell. Gnadenlos.' },
       { img: 'ue-2', cap: 'Willkommen in Dockside.', sub: 'Container, Kräne und Lagerhallen' },
-      { img: 'ue-3', cap: 'Jeder Frag zählt.', sub: '7 Modi, bis zu 11 Bots' },
+      { img: 'ue-3', cap: 'Triff, wo du hinzielst.', sub: 'Neu: Das Zielen ist repariert' },
       { img: 'ue-4', cap: 'Frostbite.', sub: 'Schnee, Hütten und Tannen' },
-      { img: 'ue-5', cap: 'Bleib bei deinem Team.', sub: '' },
+      { img: 'ue-5', cap: 'Bleib bei deinem Team.', sub: 'Gegen bis zu 11 Bots' },
       { img: 'ue-1', cap: 'FRAGLINGS', sub: 'Jetzt in deiner Bibliothek', end: true }
     ]
   },
