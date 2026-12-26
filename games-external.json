@@ -52,25 +52,25 @@
                              }
                  },
     "bike-game":  {
-                      "ver":  "a6b506f51525",
-                      "url":  "https://github.com/Fuffy50/titan-launcher/releases/download/spiele/bike-game-a6b506f51525.zip",
-                      "size":  510792816,
-                      "sha256":  "42bfee68d672f2c6c8fd42a178710e3bd215636437a2b69b8c9a453cc1d6abea",
+                      "ver":  "415603d3a832",
+                      "url":  "https://github.com/Fuffy50/titan-launcher/releases/download/spiele/bike-game-415603d3a832.zip",
+                      "size":  510730960,
+                      "sha256":  "162a65786d79bbb91ad613cf04f251e8b0e37f53064379943a684a8d7cd2694e",
                       "files":  27,
-                      "bytes":  673227511,
+                      "bytes":  673233655,
                       "man":  {
-                                  "url":  "https://github.com/Fuffy50/titan-launcher/releases/download/spiele/bike-game-a6b506f51525.json",
-                                  "size":  234508,
-                                  "sha256":  "e73306eadf1ede5e4796a8c877f05a1f12367de97871a78e3ca49a18b46b56d5",
+                                  "url":  "https://github.com/Fuffy50/titan-launcher/releases/download/spiele/bike-game-415603d3a832.json",
+                                  "size":  232722,
+                                  "sha256":  "99775b8aeeae2c5df36d3443a44c71ffb1bef3a26a7f515dea34f2b0aec844c3",
                                   "from":  {
-                                               "9da68f2a677f":  171751054,
-                                               "c53dcd549465":  171725376,
-                                               "4e64f170394e":  172029985,
-                                               "39287327cc5e":  198868238,
-                                               "ef0a15412f4e":  198868238,
-                                               "2b6da9773708":  198868238,
-                                               "41c6f761e72d":  198868238,
-                                               "feb69e8a3cbb":  217291244
+                                               "a6b506f51525":  76157335,
+                                               "9da68f2a677f":  171670687,
+                                               "c53dcd549465":  171645009,
+                                               "4e64f170394e":  171949618,
+                                               "39287327cc5e":  198787871,
+                                               "ef0a15412f4e":  198787871,
+                                               "2b6da9773708":  198787871,
+                                               "41c6f761e72d":  198787871
                                            }
                               }
                   },
