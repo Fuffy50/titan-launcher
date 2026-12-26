@@ -87,6 +87,14 @@ section.band{padding:96px 0}
 .facts{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto;padding-top:8px}
 .facts span{padding:6px 11px;border-radius:9px;background:rgba(255,255,255,.06);font-size:13.5px;font-weight:700;color:#d2e1ea}
 .more{margin-top:22px;color:var(--muted)}
+.codes{margin-top:44px;padding:34px;display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:24px 44px;align-items:center;border-radius:18px;background:var(--s1);border:1px solid var(--line)}
+.codes h3{font-size:28px}
+.codes p{margin-top:12px;color:var(--muted)}
+.codes p b{color:var(--ink)}
+.codes ul{margin:0;padding:0;list-style:none;display:grid;gap:10px}
+.codes li{display:flex;flex-wrap:wrap;gap:4px 18px;align-items:center;justify-content:space-between;padding:13px 18px;border-radius:12px;background:rgba(255,255,255,.05);font-weight:700}
+.codes code{font:700 19px/1.4 Consolas,ui-monospace,monospace;letter-spacing:.03em;color:var(--acc);user-select:all}
+@media(max-width:820px){.codes{grid-template-columns:1fr;padding:24px 20px}}
 @media(max-width:820px){.games{grid-template-columns:1fr}}
 
 /* Features */
@@ -196,7 +204,7 @@ dialog .in{position:relative;margin-top:56px}
       Titan <span>Launcher</span>
     </a>
     <nav class="nav" aria-label="Seiten-Navigation">
-      <a href="#spiele">Spiele</a><a href="#features">Features</a><a href="#installation">Installation</a><a href="#faq">Fragen</a>
+      <a href="#spiele">Spiele</a><!--CODESNAV--><a href="#codes">Codes</a><!--/CODESNAV--><a href="#features">Features</a><a href="#installation">Installation</a><a href="#faq">Fragen</a>
     </nav>
     <a class="btn btn-main dl" href="Titan-Setup.exe" download>
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10.5l5 5 5-5M5 19.5h14"/></svg>Herunterladen
@@ -348,6 +356,21 @@ dialog .in{position:relative;margin-top:56px}
       <!--/SPIELE-->
     </div>
     <p class="more rv">Weitere Spiele sind schon in Arbeit. Sobald sie fertig sind, tauchen sie automatisch im Launcher auf.</p>
+    <!--CODES-->
+    <div class="codes rv" id="codes">
+      <div>
+        <h3>Codes für FRAGLINGS</h3>
+        <p>Hol dir zuerst im Launcher das neueste Update von FRAGLINGS. Geh dann im Spiel in den <b>SHOP</b>, tipp den Code bei <b>ENTER A CODE</b> ein und drück <b>REDEEM</b>.</p>
+        <p>Jeder Code klappt pro Spieler einmal.</p>
+      </div>
+      <ul>
+        <li><code>FRAG-XMAS-YVXD</code><span>1000 Münzen</span></li>
+        <li><code>FRAG-START-38VB</code><span>500 Münzen</span></li>
+        <li><code>FRAG-TITAN-RHP2</code><span>300 Münzen</span></li>
+        <li><code>FRAG-FROST-6STA</code><span>250 Münzen und das Messer FROST BITE</span></li>
+      </ul>
+    </div>
+    <!--/CODES-->
   </div>
 </section>
 
