@@ -165,6 +165,7 @@ const SET = [
     ] }
   ] },
   { id: 'toene', n: 'Töne', i: 'music', c: [
+    { h: 'Deine Spiele', i: 'vol', p: 'So laut ist jedes Spiel. Links wird es ganz fein: Die erste Hälfte vom Regler geht nur bis 20 %. Discord, Musik und der Rest vom PC bleiben, wie sie sind.', html: () => tonSetHtml(), w: 'spiele spiel lautstärke leiser lauter leise laut stumm ton mixer regler game volume' },
     { h: 'Klick-Töne', i: 'vol', o: [
       sSel('sfx', 'Töne', 'Beim Klicken und bei Hinweisen', [['aus', 'Aus'], ['sanft', 'Sanft'], ['arcade', 'Arcade'], ['blubb', 'Blubb'], ['holz', 'Holz'], ['scifi', 'Sci-Fi']]),
       sRng('sfxVol', 'Lautstärke', 'Nur für die Klick-Töne', 0, 100, 5, ' %', { if: nicht('sfx', 'aus') }),
@@ -377,6 +378,7 @@ function syncSet() {
   const cc = $('#setCols', b); if (cc) { cc.hidden = st.theme !== 'eigen'; $$('[data-col]', cc).forEach(i => { if (i.value !== st.custom[i.dataset.col]) i.value = st.custom[i.dataset.col]; }); }
   const em = $('[data-theme="eigen"] .mini', b); if (em) { const m = miniHtml(Object.assign({}, st.custom, { light: lum(st.custom.bg) > .4 })); if (em.outerHTML !== m) em.outerHTML = m; }
   const u = $('#setUndo'); if (u) u.disabled = !SET_UNDO.length;
+  tonSync();
   holdEnd();
 }
 /* Vorschau mit echten Kacheln (Reiter "Kacheln") */

@@ -869,7 +869,7 @@ function onHost(m) {
   if (!m || !m.t) return;
   if (m.rid && host.wait[m.rid]) { const f = host.wait[m.rid]; delete host.wait[m.rid]; f(m); return; }
   if (m.t === 'dl') { if (DL.cur && DL.cur.id === m.id && DL.cur.phase !== m.phase) tlog('dl ' + m.id + ' Phase ' + m.phase); }
-  else if (!/^(selfProg|shareProg|init|checked|win)$/.test(m.t)) tlog('host ' + m.t + (m.id ? ' ' + m.id : '') + (m.msg ? ': ' + m.msg : ''));
+  else if (!/^(selfProg|shareProg|init|checked|win|vol)$/.test(m.t)) tlog('host ' + m.t + (m.id ? ' ' + m.id : '') + (m.msg ? ': ' + m.msg : ''));
   const g = m.id ? gameById(m.id) : null;
   switch (m.t) {
     case 'init':
@@ -881,6 +881,7 @@ function onHost(m) {
       start(m.data); lichtAsk();
       break;
     case 'licht': if (TEST) host.send({ t: 'log', msg: 'licht ' + JSON.stringify(m) }); lichtGot(m); break;
+    case 'vol': tonGot(m); break;
     case 'launched':
       if (!g) break;
       RUN[g.id] = 'run'; g.launches = (g.launches || 0) + 1; g.lastPlayed = Date.now(); save(); updateRunUI(); renderSidebar();
@@ -1094,6 +1095,7 @@ function badgesHtml(g) {
     (g.fav ? '<span class="badge fav">' + icon('heart') + '</span>' : '');
 }
 function updateRunUI() {
+  tonOrte(); tonSync();
   if (!S) return;
   $$('[data-play]').forEach(paintPlay); $$('[data-addon]').forEach(paintAddon);
   $$('[data-quick]').forEach(q => { const l = String(tokLocked(q.dataset.quick)); if (q.dataset.l === l) return; q.dataset.l = l; q.innerHTML = icon(l === 'true' ? 'lock' : 'play'); const c = q.closest('.ccard'); if (c) c.classList.toggle('is-lock', l === 'true'); });
@@ -1518,6 +1520,7 @@ function gameSideHtml(g) {
     '<button class="btn btn-icon btn-danger" data-remove="' + esc(g.id) + '" title="Aus Bibliothek entfernen">' + icon('x') + '</button></div>';
   h += '</div>';
   if (tokLocked(g.id)) h += tokSideHtml(g.id);
+  if (!g.transient && !isOld(g.id) && exePath(g)) h += tonCard(g);
   if (!g.transient) h += '<div class="d-card stats">' +
     '<div class="stat"><span>' + icon('clock') + 'Spielzeit</span><b>' + esc(fmtPlay(g.playSecs, true)) + '</b></div>' +
     '<div class="stat"><span>' + icon('bolt') + 'Starts</span><b>' + (g.launches || 0) + '</b></div>' +
