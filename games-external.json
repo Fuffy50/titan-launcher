@@ -8,18 +8,19 @@
                              "bytes":  538704810
                          },
     "fraglings":  {
-                      "ver":  "a966c3b06919",
-                      "url":  "https://github.com/Fuffy50/titan-launcher/releases/download/spiele/fraglings-a966c3b06919.zip",
-                      "size":  438458645,
-                      "sha256":  "b7e1d7429b5e1f2cab08b0867a070e8ff9b850a437babe00f10ddd2697dab04b",
+                      "ver":  "7da8b4e9711d",
+                      "url":  "https://github.com/Fuffy50/titan-launcher/releases/download/spiele/fraglings-7da8b4e9711d.zip",
+                      "size":  438468857,
+                      "sha256":  "07a72ef725409bf46e30d7d782f3828f0869bbdaa4efbaa92e63738cb0586333",
                       "files":  27,
-                      "bytes":  598140699,
+                      "bytes":  598185243,
                       "man":  {
-                                  "url":  "https://github.com/Fuffy50/titan-launcher/releases/download/spiele/fraglings-a966c3b06919.json",
-                                  "size":  208069,
-                                  "sha256":  "71614f7d621be70690fb51f40a707b65f266f82e46ee8fd77d626fb0b1b9565c",
+                                  "url":  "https://github.com/Fuffy50/titan-launcher/releases/download/spiele/fraglings-7da8b4e9711d.json",
+                                  "size":  207456,
+                                  "sha256":  "9619fb3d827a6995b85ac35053b4b786e71d1773b58ca75c1339fec8eab64bcb",
                                   "from":  {
-                                               "12b619775e72":  80870168
+                                               "a966c3b06919":  76393923,
+                                               "12b619775e72":  80880380
                                            }
                               }
                   },
