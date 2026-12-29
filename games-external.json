@@ -8,21 +8,22 @@
                              "bytes":  538704810
                          },
     "fraglings":  {
-                      "ver":  "6d4edb2c6e55",
-                      "url":  "https://github.com/Fuffy50/titan-launcher/releases/download/spiele/fraglings-6d4edb2c6e55.zip",
-                      "size":  547903886,
-                      "sha256":  "480b06f25d3d29820d49e4951c8f3194b342cb71be7436f6ebffe02370d7f91e",
+                      "ver":  "791ab82c295e",
+                      "url":  "https://github.com/Fuffy50/titan-launcher/releases/download/spiele/fraglings-791ab82c295e.zip",
+                      "size":  575583196,
+                      "sha256":  "64a1f19e26228203af01b92e067313565f0ac4529611ac5aef7d53c3e73a541e",
                       "files":  27,
-                      "bytes":  700955394,
+                      "bytes":  728869290,
                       "man":  {
-                                  "url":  "https://github.com/Fuffy50/titan-launcher/releases/download/spiele/fraglings-6d4edb2c6e55.json",
-                                  "size":  244127,
-                                  "sha256":  "1bab8f7e59b5b70ede9ac0355fa1387ea2adb6da9e040184f0356d613f4fef45",
+                                  "url":  "https://github.com/Fuffy50/titan-launcher/releases/download/spiele/fraglings-791ab82c295e.json",
+                                  "size":  254286,
+                                  "sha256":  "27b4f183cfe75d124ac025c99f57fe9b1968f067b1635d2a76fd8ba0c4b643ea",
                                   "from":  {
-                                               "b20bbcd2eef9":  208557693,
-                                               "7da8b4e9711d":  208587333,
-                                               "a966c3b06919":  208587333,
-                                               "12b619775e72":  208629439
+                                               "6d4edb2c6e55":  99712321,
+                                               "b20bbcd2eef9":  237999093,
+                                               "7da8b4e9711d":  238028733,
+                                               "a966c3b06919":  238028733,
+                                               "12b619775e72":  238070839
                                            }
                               }
                   },
