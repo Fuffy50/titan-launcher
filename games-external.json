@@ -8,20 +8,21 @@
                              "bytes":  538704810
                          },
     "fraglings":  {
-                      "ver":  "b20bbcd2eef9",
-                      "url":  "https://github.com/Fuffy50/titan-launcher/releases/download/spiele/fraglings-b20bbcd2eef9.zip",
-                      "size":  438473168,
-                      "sha256":  "829225ce4d600754f5ce5171b99a917e89372882458108008f3dc0e8ffe330c4",
+                      "ver":  "6d4edb2c6e55",
+                      "url":  "https://github.com/Fuffy50/titan-launcher/releases/download/spiele/fraglings-6d4edb2c6e55.zip",
+                      "size":  547903886,
+                      "sha256":  "480b06f25d3d29820d49e4951c8f3194b342cb71be7436f6ebffe02370d7f91e",
                       "files":  27,
-                      "bytes":  598196507,
+                      "bytes":  700955394,
                       "man":  {
-                                  "url":  "https://github.com/Fuffy50/titan-launcher/releases/download/spiele/fraglings-b20bbcd2eef9.json",
-                                  "size":  207751,
-                                  "sha256":  "20f904696290ab1f419ffc75ccbbeb02a0cbafa1a3b98ace918f22112f62ca9b",
+                                  "url":  "https://github.com/Fuffy50/titan-launcher/releases/download/spiele/fraglings-6d4edb2c6e55.json",
+                                  "size":  244127,
+                                  "sha256":  "1bab8f7e59b5b70ede9ac0355fa1387ea2adb6da9e040184f0356d613f4fef45",
                                   "from":  {
-                                               "7da8b4e9711d":  76144126,
-                                               "a966c3b06919":  76398234,
-                                               "12b619775e72":  80855051
+                                               "b20bbcd2eef9":  208557693,
+                                               "7da8b4e9711d":  208587333,
+                                               "a966c3b06919":  208587333,
+                                               "12b619775e72":  208629439
                                            }
                               }
                   },
