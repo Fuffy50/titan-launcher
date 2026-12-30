@@ -37,19 +37,20 @@
                              "bytes":  658846672
                          },
     "last-ride":  {
-                      "ver":  "0730af73c818",
-                      "url":  "https://github.com/Fuffy50/titan-launcher/releases/download/spiele/last-ride-0730af73c818.zip",
-                      "size":  482242834,
-                      "sha256":  "bd81d2b3870e42fd4aa9c9fdb7a78134a8f42a3e81b9644b5b1d83c9ed15f039",
+                      "ver":  "24bb0537583e",
+                      "url":  "https://github.com/Fuffy50/titan-launcher/releases/download/spiele/last-ride-24bb0537583e.zip",
+                      "size":  482671985,
+                      "sha256":  "4dfc1a71ca85c7a0d2f04c55f82fa5df21108a67647e19f9f50a574bc631caaf",
                       "files":  29,
-                      "bytes":  642948474,
+                      "bytes":  643368698,
                       "man":  {
-                                  "url":  "https://github.com/Fuffy50/titan-launcher/releases/download/spiele/last-ride-0730af73c818.json",
-                                  "size":  222743,
-                                  "sha256":  "4d1f13126637645dc2a1de02bbb4c6a74d46dc0947ed405ea307de61dbada911",
+                                  "url":  "https://github.com/Fuffy50/titan-launcher/releases/download/spiele/last-ride-24bb0537583e.json",
+                                  "size":  224133,
+                                  "sha256":  "9d50b402eddd8217b35ea7dafc92e8c71012f2c4b561d3db72365607e814a13c",
                                   "from":  {
-                                               "ef5cd14af493":  83986103,
-                                               "64f886191665":  83986103
+                                               "0730af73c818":  79157152,
+                                               "ef5cd14af493":  85825094,
+                                               "64f886191665":  85825094
                                            }
                               }
                   },
