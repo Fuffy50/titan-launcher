@@ -39,21 +39,22 @@
                              "bytes":  658846672
                          },
     "last-ride":  {
-                      "ver":  "b757b4c7a080",
-                      "url":  "https://github.com/Fuffy50/titan-launcher/releases/download/spiele/last-ride-b757b4c7a080.zip",
-                      "size":  482654714,
-                      "sha256":  "51e2b1755fe65e1b5a21a295f6e656839382b0653d4eb4e75ca77552630dd7ec",
+                      "ver":  "6dcce1e4b659",
+                      "url":  "https://github.com/Fuffy50/titan-launcher/releases/download/spiele/last-ride-6dcce1e4b659.zip",
+                      "size":  482660996,
+                      "sha256":  "6eeb27e9e6d9df6542d5cca4fa3dd377e92ceb7fa199a339bed880e11b95de28",
                       "files":  29,
-                      "bytes":  643389690,
+                      "bytes":  643405562,
                       "man":  {
-                                  "url":  "https://github.com/Fuffy50/titan-launcher/releases/download/spiele/last-ride-b757b4c7a080.json",
-                                  "size":  221909,
-                                  "sha256":  "8f557a1ba53153c340283da9e2db4c319587e30546cec2f01f8c199e96000a7a",
+                                  "url":  "https://github.com/Fuffy50/titan-launcher/releases/download/spiele/last-ride-6dcce1e4b659.json",
+                                  "size":  221908,
+                                  "sha256":  "282cc47638a4bc79bd0a48251d8c17edbe7a85cdd46f3feb6de90e68a5b613e0",
                                   "from":  {
-                                               "24bb0537583e":  76468277,
-                                               "0730af73c818":  79312946,
-                                               "ef5cd14af493":  85807823,
-                                               "64f886191665":  85807823
+                                               "b757b4c7a080":  76474559,
+                                               "24bb0537583e":  76474559,
+                                               "0730af73c818":  79319228,
+                                               "ef5cd14af493":  85814105,
+                                               "64f886191665":  85814105
                                            }
                               }
                   },
