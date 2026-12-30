@@ -8,23 +8,24 @@
                              "bytes":  538704810
                          },
     "fraglings":  {
-                      "ver":  "e0356f41012b",
-                      "url":  "https://github.com/Fuffy50/titan-launcher/releases/download/spiele/fraglings-e0356f41012b.zip",
-                      "size":  641964044,
-                      "sha256":  "fbffe9677c07be9d0bff37e4cefac7107d69c6c5f38d5cbc361602a4fc0e68ee",
+                      "ver":  "8e737bcba469",
+                      "url":  "https://github.com/Fuffy50/titan-launcher/releases/download/spiele/fraglings-8e737bcba469.zip",
+                      "size":  841785393,
+                      "sha256":  "789d1a766962ef1b83fc7f68de9f44a9dc76d40b3f57c5050606743ecb6f187c",
                       "files":  27,
-                      "bytes":  795750370,
+                      "bytes":  997340733,
                       "man":  {
-                                  "url":  "https://github.com/Fuffy50/titan-launcher/releases/download/spiele/fraglings-e0356f41012b.json",
-                                  "size":  276871,
-                                  "sha256":  "37b22ee57946c9e4ef49d02fe3d14a368e634bdb91a604d06bb1c0412664d263",
+                                  "url":  "https://github.com/Fuffy50/titan-launcher/releases/download/spiele/fraglings-8e737bcba469.json",
+                                  "size":  348955,
+                                  "sha256":  "38d5818367878ec83f55c256f4e98e7bde2148e8bf9d8e860e9097aeb009fa91",
                                   "from":  {
-                                               "791ab82c295e":  191132444,
-                                               "6d4edb2c6e55":  219867894,
-                                               "b20bbcd2eef9":  342665900,
-                                               "7da8b4e9711d":  342695540,
-                                               "a966c3b06919":  342695540,
-                                               "12b619775e72":  342737646
+                                               "e0356f41012b":  291225212,
+                                               "791ab82c295e":  399283796,
+                                               "6d4edb2c6e55":  426156420,
+                                               "b20bbcd2eef9":  542036241,
+                                               "7da8b4e9711d":  542065881,
+                                               "a966c3b06919":  542065881,
+                                               "12b619775e72":  542107987
                                            }
                               }
                   },
