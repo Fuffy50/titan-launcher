@@ -8,25 +8,25 @@
                              "bytes":  538704810
                          },
     "fraglings":  {
-                      "ver":  "517a457d168e",
-                      "url":  "https://github.com/Fuffy50/titan-launcher/releases/download/spiele/fraglings-517a457d168e.zip",
-                      "size":  841787219,
-                      "sha256":  "13762e7ad32b245d202e29b00498f47a92f8de6fcb195b0259d8e342ddf6b3eb",
+                      "ver":  "06b4e6be6167",
+                      "url":  "https://github.com/Fuffy50/titan-launcher/releases/download/spiele/fraglings-06b4e6be6167.zip",
+                      "size":  841971894,
+                      "sha256":  "aa26ca9ca48dccee2dc8e5517346eee2bbd25db21bdff2e04e682b9772866718",
                       "files":  27,
-                      "bytes":  997426749,
+                      "bytes":  997646641,
                       "man":  {
-                                  "url":  "https://github.com/Fuffy50/titan-launcher/releases/download/spiele/fraglings-517a457d168e.json",
-                                  "size":  347571,
-                                  "sha256":  "cc7a4dc09d7c2bb8ff586b1b17c9d3d70bf7dd0f5002cd32c6e7daec5f63c7f6",
+                                  "url":  "https://github.com/Fuffy50/titan-launcher/releases/download/spiele/fraglings-06b4e6be6167.json",
+                                  "size":  348181,
+                                  "sha256":  "5aa089bed67ba1f014e39be099da146e7ba0c8d458312ece71fa838aa8a5fe67",
                                   "from":  {
-                                               "a1e6e3c97e34":  71112621,
-                                               "903518d528c8":  71112621,
-                                               "8e737bcba469":  71412674,
-                                               "e0356f41012b":  291481096,
-                                               "791ab82c295e":  399539680,
-                                               "6d4edb2c6e55":  426158246,
-                                               "b20bbcd2eef9":  542038067,
-                                               "7da8b4e9711d":  542067707
+                                               "517a457d168e":  87166939,
+                                               "a1e6e3c97e34":  86909824,
+                                               "903518d528c8":  86909824,
+                                               "8e737bcba469":  87163885,
+                                               "e0356f41012b":  296553041,
+                                               "791ab82c295e":  401701519,
+                                               "6d4edb2c6e55":  428320085,
+                                               "b20bbcd2eef9":  542364652
                                            }
                               }
                   },
