@@ -436,6 +436,25 @@ const BUILTIN_GAMES = [
       { img: 'ue-6', cap: 'Stell deinen Freunden Fallen.', sub: 'Schwarzes Loch, Bumper, Klebefeld und mehr' },
       { img: 'ue-1', cap: 'SPACE GOLF', sub: 'Jetzt in deiner Bibliothek', end: true }
     ]
+  },
+  /* Wunsch (30.12.2026): Freestyle-Ski im Stil vom BikeGame. "SPURLOS" ist nur der Arbeitstitel. Kommt ein echter Name, dann nur name, Texte und Cover aendern,
+     die id bleibt (sonst verlieren alle Spielzeit und Installation). Quelle: Documents\Unreal Projects\SkiGame. Jede Version liegt fest in Release\<Version>\Windows,
+     beim naechsten Update also src mit aendern. BuildNext ist der Arbeitsordner vom Ski-Chat und nie der Stand, der online ist. */
+  {
+    id: 'ski-game', name: 'SPURLOS', beta: true, src: 'Unreal Projects\\SkiGame\\Release\\0.1.0\\Windows', exe: 'SkiGame.exe',
+    genre: 'Freestyle-Ski', tags: ['Ski', 'Tricks', 'Sport', 'Controller', 'Unreal Engine 5'], color: '#7cc4ff', coverStyle: 'dusk',
+    tagline: 'Fahr los. Dreh durch. Lass Spuren.',
+    desc: 'Freestyle-Ski in Unreal Engine 5. Fahr deinen Snowpark am Berg runter: In der Mitte warten vier große Schanzen, rechts eine kleine Linie, links Rails und Boxen. In der Luft machst du Spins, Backflip, Frontflip, Doppelsalto und Cork, kreuzt beim Iron Cross die Ski und greifst sie mit sechs verschiedenen Grabs. Auf Rails und Boxen rutschst du, und rückwärts fahren und landen geht auch. Passen deine Tricks zusammen, gibt es eine von acht Kombos mit Extrapunkten. Wiederholst du immer dasselbe, zählt es weniger. Verkacken geht natürlich auch: Drehst du zu weit, zu kurz oder landest quer, fliegen die Ski ab. Das Spiel sagt dir, woran es lag, und auf Knopfdruck fährst du weiter. Hinter dir bleiben echte Spuren im Schnee. Du trägst ein weites, cremeweißes Outfit, und Jacke, Hose, Handschuhe, Helm, Brille und Ski färbst du in 17 Farben um. Am besten mit Controller (PlayStation, Xbox oder Switch), Tastatur geht auch. Alle Tasten stehen im Menü unter Steuerung. Läuft auf deinem PC das Licht-Programm PC-Farben, macht dein Zimmerlicht mit. Du kannst es in den Einstellungen abschalten. Das ist eine frühe Beta: Es gibt erst einen Berg, und du fährst allein. Mitfahren im Lift, Ego-Sicht, mehr Berge, Nacht und Wettbewerbe sollen mit Updates kommen. Echte Controller, der Ton und andere PCs sind noch nicht getestet.',
+    folder: 'skigame', poster: 'poster',
+    scenes: [
+      { img: 'ue-1', cap: 'SPURLOS', sub: 'Fahr los. Dreh durch. Lass Spuren.' },
+      { img: 'ue-2', cap: 'Dreh den Backflip.', sub: 'Vier große Schanzen im Park' },
+      { img: 'ue-3', cap: 'Kreuz die Ski.', sub: 'Der Trick heißt Iron Cross' },
+      { img: 'ue-4', cap: 'Rutsch übers Rail.', sub: 'Rails und Boxen warten links' },
+      { img: 'ue-5', cap: 'Zieh dich an, wie du willst.', sub: 'Sechs Teile, 17 Farben' },
+      { img: 'ue-6', cap: 'Autsch.', sub: 'Quer gelandet, Ski weg' },
+      { img: 'ue-1', cap: 'SPURLOS', sub: 'Jetzt in deiner Bibliothek', end: true }
+    ]
   }
 ];
 /* Wunsch (19.12.2026): die alte HTML-Version "Night Circuit" ist raus (Eintraege werden beim Laden auch aus jeder Bibliothek
