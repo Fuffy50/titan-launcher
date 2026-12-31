@@ -118,18 +118,19 @@
                                }
                    },
     "ski-game":  {
-                     "ver":  "eba8ac1c3382",
-                     "url":  "https://github.com/Fuffy50/titan-launcher/releases/download/spiele/ski-game-eba8ac1c3382.zip",
-                     "size":  382636628,
-                     "sha256":  "9e85299e3c2b60f90dc6b3c892a93a019ce5e9eb706695f19702668e126cd486",
+                     "ver":  "1ba534427ae3",
+                     "url":  "https://github.com/Fuffy50/titan-launcher/releases/download/spiele/ski-game-1ba534427ae3.zip",
+                     "size":  382652301,
+                     "sha256":  "a5de8673cfde341982f4f6bc81d506ec5042f36eae651145d7516f26afb0a001",
                      "files":  28,
-                     "bytes":  535686901,
+                     "bytes":  535693557,
                      "man":  {
-                                 "url":  "https://github.com/Fuffy50/titan-launcher/releases/download/spiele/ski-game-eba8ac1c3382.json",
-                                 "size":  185884,
-                                 "sha256":  "00ee83f3cbb1e7a81e888985849d8262645eb095aa02d35272a6568ceb0a9402",
+                                 "url":  "https://github.com/Fuffy50/titan-launcher/releases/download/spiele/ski-game-1ba534427ae3.json",
+                                 "size":  185790,
+                                 "sha256":  "ac1860934dd1bf454f7f84759b500813f17a3c8b1f73b7f23d17f9f624e784c2",
                                  "from":  {
-                                              "bd8f5755b666":  80542475
+                                              "eba8ac1c3382":  78345216,
+                                              "bd8f5755b666":  80676703
                                           }
                              }
                  }
