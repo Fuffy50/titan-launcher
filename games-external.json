@@ -136,18 +136,18 @@
                              }
                  },
     "zoff":  {
-                 "ver":  "13863ef50440",
-                 "url":  "https://github.com/Fuffy50/titan-launcher/releases/download/spiele/zoff-13863ef50440.zip",
-                 "size":  338277405,
-                 "sha256":  "507240671370978acfe31a60e6c75be3472dc8eb7bcc988b1f87bb80df4ea2bc",
+                 "ver":  "024f5a05d964",
+                 "url":  "https://github.com/Fuffy50/titan-launcher/releases/download/spiele/zoff-024f5a05d964.zip",
+                 "size":  363060271,
+                 "sha256":  "a72a7b0866482596d2e2669da3b13c9245f782081f9fbbd25c4f223c8a4910fb",
                  "files":  27,
-                 "bytes":  490662904,
+                 "bytes":  515722672,
                  "man":  {
-                             "url":  "https://github.com/Fuffy50/titan-launcher/releases/download/spiele/zoff-13863ef50440.json",
-                             "size":  170188,
-                             "sha256":  "60ab4b48af38ea1a73ac81d4821c6e7b5189a46e65314ac08dfa0917d0dc1fea",
+                             "url":  "https://github.com/Fuffy50/titan-launcher/releases/download/spiele/zoff-024f5a05d964.json",
+                             "size":  178159,
+                             "sha256":  "4a93a8cba2b2c14ea81da2332992041491345231c482a8e89b6c9a9f606ec079",
                              "from":  {
-
+                                          "13863ef50440":  105551627
                                       }
                          }
              }
