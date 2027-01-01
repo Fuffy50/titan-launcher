@@ -488,6 +488,25 @@ const BUILTIN_GAMES = [
       { img: 'ue-6', cap: 'Autsch.', sub: 'Quer gelandet, Ski weg' },
       { img: 'ue-1', cap: 'SPURLOS', sub: 'Jetzt in deiner Bibliothek', end: true }
     ]
+  },
+  /* Wunsch (1.1.2027): gezeichneter Ego-Shooter mit Faehigkeiten aus Truhen, 5 gegen 5 mit Bots. ZOFF ist nur der Arbeitstitel. Kommt ein echter Name, dann nur name, Texte und Cover aendern,
+     die id bleibt (sonst verlieren alle Spielzeit und Installation). Jede Version liegt fest in Documents\Unreal Projects\Zoff\Release\<Version>\Windows, beim naechsten Update also src mit aendern. */
+  {
+    id: 'zoff', name: 'ZOFF', beta: true, src: 'Unreal Projects\\Zoff\\Release\\0.1.0\\Windows', exe: 'Zoff.exe',
+    genre: 'Comic-Shooter', tags: ['Ego-Shooter', '5 gegen 5', 'Fähigkeiten', 'Bots', 'Controller', 'Unreal Engine 5'], color: '#ffd24a', coverStyle: 'dusk',
+    tagline: 'Truhe auf. Karte ziehen. Los.',
+    desc: 'Gezeichneter Ego-Shooter in Unreal Engine 5, der aussieht wie ein Comic. In einer bunten Altstadt spielst du mit vier Bots gegen fünf andere Bots. Wer zuerst vier Runden hat, gewinnt. Jeder hat mehr als ein Leben pro Runde, und in Deckung heilst du von selbst. Vor dem Spiel wählst du, ob es Fähigkeiten gibt. Die holst du dir aus Truhen: Truhe öffnen und eine von drei Karten nehmen. Acht gibt es: Wumms ist eine Bombe, mit Hops springst du riesig hoch, und mit Zack teleportierst du dich. Klappwand stellt eine Wand auf, durch die Tintenwolke sieht keiner durch, und mit Flitz bist du kurz viel schneller. Pflaster heilt dein Team, und Petze zeigt dir Gegner durch Wände. Alle sechs Waffen sind von Anfang an frei. Die kleine Pistole Funke hast du immer dabei, dazu suchst du dir eine aus: Rassel ist sehr schnell, Strich genau und ruhig, Bollo rummst von nah, Dreier schießt dreimal pro Druck, und Nadel hat ein Fernrohr. Die Karte heißt Kachelhof, mit Markt, Hof, Kanal, Terrasse und Häusern zum Durchlaufen. Deine Gegner stellst du auf Leicht, Mittel oder Schwer. Du spielst mit Maus und Tastatur oder mit Controller (PlayStation, Xbox oder Switch). Alle Tasten stehen im Menü unter Steuerung. Läuft auf deinem PC das Licht-Programm PC-Farben, macht dein Zimmerlicht mit. Du kannst es in den Einstellungen abschalten. Das ist eine frühe Beta: Es gibt erst eine Karte, und du spielst allein mit Bots. Online mit Freunden geht noch nicht. Ein echter Controller, der Ton und andere PCs sind noch nicht getestet.',
+    folder: 'zoff', poster: 'poster',
+    scenes: [
+      { img: 'ue-1', cap: 'ZOFF', sub: 'Truhe auf. Karte ziehen. Los.' },
+      { img: 'ue-7', cap: 'Öffne die Truhe.', sub: 'Und nimm eine von drei Karten' },
+      { img: 'ue-6', cap: 'Triff dich am Markt.', sub: 'Du und vier Bots gegen fünf andere' },
+      { img: 'ue-5', cap: 'Ziel genau.', sub: 'Sechs eigene Waffen, alle sofort frei' },
+      { img: 'ue-4', cap: 'Spring aufs Dach.', sub: 'Mit der Fähigkeit Hops' },
+      { img: 'ue-3', cap: 'Hol dir vier Runden.', sub: 'Dann hast du gewonnen' },
+      { img: 'ue-2', cap: 'Spiel, wie du willst.', sub: 'Mit oder ohne Fähigkeiten, leicht bis schwer' },
+      { img: 'ue-1', cap: 'ZOFF', sub: 'Jetzt in deiner Bibliothek', end: true }
+    ]
   }
 ];
 /* Wunsch (19.12.2026): die alte HTML-Version "Night Circuit" ist raus (Eintraege werden beim Laden auch aus jeder Bibliothek

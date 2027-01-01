@@ -134,5 +134,21 @@
                                               "bd8f5755b666":  80492757
                                           }
                              }
-                 }
+                 },
+    "zoff":  {
+                 "ver":  "13863ef50440",
+                 "url":  "https://github.com/Fuffy50/titan-launcher/releases/download/spiele/zoff-13863ef50440.zip",
+                 "size":  338277405,
+                 "sha256":  "507240671370978acfe31a60e6c75be3472dc8eb7bcc988b1f87bb80df4ea2bc",
+                 "files":  27,
+                 "bytes":  490662904,
+                 "man":  {
+                             "url":  "https://github.com/Fuffy50/titan-launcher/releases/download/spiele/zoff-13863ef50440.json",
+                             "size":  170188,
+                             "sha256":  "60ab4b48af38ea1a73ac81d4821c6e7b5189a46e65314ac08dfa0917d0dc1fea",
+                             "from":  {
+
+                                      }
+                         }
+             }
 }
